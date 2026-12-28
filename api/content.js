@@ -1,6 +1,8 @@
 import { upgradeConfig, validateConfig } from '../js/leadership-lens-core.js';
 import { sql } from './_db.js';
 import { runMigrations } from './_migrate.js';
+import xss from 'xss';
+import { createHash } from 'node:crypto';
 
 function escHtml(str) {
   return String(str || '')
@@ -11,26 +13,18 @@ function escHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-// Strip dangerous tags and attributes from admin-entered post HTML.
-// Uses a denylist so legitimate formatting (h2, blockquote, img, etc.) is preserved.
 function sanitizePostHtml(html) {
-  if (!html) return '';
-  let sanitized = html;
-  let prev;
-  do {
-    prev = sanitized;
-    sanitized = sanitized
-      .replace(/<script[\s\S]*?<\/script>/gi, '')
-      .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/<iframe[\s\S]*?\/?>(\s*<\/iframe>)?/gi, '')
-      .replace(/<object[\s\S]*?\/?>(\s*<\/object>)?/gi, '')
-      .replace(/<embed[^>]*\/?>/gi, '')
-      .replace(/<form[\s\S]*?<\/form>/gi, '')
-      .replace(/\s+on\w+\s*=\s*(['"])[^'"]*\1/gi, '')
-      .replace(/\s+on\w+\s*=\s*[^\s>]*/gi, '')
-      .replace(/(href|src|action)\s*=\s*(['"])\s*javascript:[^'"]*\2/gi, '$1=$2#$2');
-  } while (sanitized !== prev);
-  return sanitized;
+  return xss(html || '', {
+    whiteList: {
+      a: ['href', 'title'], img: ['src', 'alt', 'title', 'width', 'height'],
+      p: [], div: [], span: [], br: [], hr: [], strong: [], b: [], em: [], i: [],
+      h1: [], h2: [], h3: [], h4: [], h5: [], h6: [], blockquote: [],
+      ol: ['start'], ul: [], li: [], pre: [], code: [],
+      figure: [], figcaption: [], table: [], thead: [], tbody: [], tr: [], th: [], td: [],
+    },
+    stripIgnoreTag: true,
+    stripIgnoreTagBody: ['script', 'style', 'iframe', 'object'],
+  });
 }
 
 // Keys from site_settings that are safe to expose to the public frontend.
@@ -96,6 +90,21 @@ async function handlePageVisit(req, res) {
   if (!pageKey) return res.status(400).json({ error: 'Unknown page key' });
 
   await ensurePageVisitsTable();
+  const secret = process.env.RATE_LIMIT_SALT || process.env.ADMIN_JWT_SECRET;
+  if (!secret) return res.status(503).end();
+  const ip = String(req.headers['x-vercel-forwarded-for'] || req.socket?.remoteAddress || 'unknown');
+  const key = createHash('sha256').update(JSON.stringify([secret, ip])).digest('hex');
+  const hour = new Date().toISOString().slice(0, 13) + ':00:00Z';
+  const allowed = await sql`
+    INSERT INTO page_visit_limits (ip_key, hour, hits)
+    VALUES (${key}, ${hour}, 1)
+    ON CONFLICT (ip_key, hour) DO UPDATE SET hits = page_visit_limits.hits + 1
+    WHERE page_visit_limits.hits < 120
+    RETURNING hits
+  `;
+  if (!allowed.length) return res.status(429).end();
+  await sql`DELETE FROM page_visit_limits WHERE hour < NOW() - INTERVAL '1 day'`;
+  await sql`DELETE FROM page_visits WHERE visited_at < NOW() - INTERVAL '365 days'`;
   await sql`
     INSERT INTO page_visits (page_key, path, visitor_key)
     VALUES (${pageKey}, ${normalizeTrackedPath(body.path)}, ${normalizeVisitorKey(body.visitorKey)})
@@ -105,6 +114,15 @@ async function handlePageVisit(req, res) {
 
 async function ensurePageVisitsTable() {
   if (pageVisitsReady) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS page_visit_limits (
+      ip_key TEXT NOT NULL,
+      hour TIMESTAMPTZ NOT NULL,
+      hits INTEGER NOT NULL,
+      PRIMARY KEY (ip_key, hour)
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS idx_page_visit_limits_hour ON page_visit_limits (hour)`;
   await sql`
     CREATE TABLE IF NOT EXISTS page_visits (
       id         SERIAL PRIMARY KEY,
@@ -127,7 +145,7 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'POST' && type === 'page-visit') {
-      return handlePageVisit(req, res);
+      return await handlePageVisit(req, res);
     }
     await runMigrations();
     if (req.method !== 'GET') {
@@ -271,7 +289,7 @@ function renderPostHtml(post, showAssessmentCta = true) {
     publisher: { '@type': 'Organization', name: 'Your Journey Coach', url: 'https://www.journeycoach.co' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': postUrl },
     url: postUrl,
-  });
+  }).replace(/</g, '\\u003c');
   const heroHtml = image_url
     ? `<img src="${esc(image_url)}" alt="${esc(title)}" style="width:100%;max-height:420px;object-fit:cover;border-radius:8px;margin-bottom:2.5rem;" loading="eager">`
     : '';

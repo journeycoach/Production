@@ -87,8 +87,7 @@ export default async function handler(req, res) {
   }
 
   const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
-  const adminPasswordPlain = process.env.ADMIN_PASSWORD;
-  if (!adminPasswordHash && !adminPasswordPlain) {
+  if (!adminPasswordHash || !process.env.ADMIN_JWT_SECRET) {
     return res.status(500).json({ error: 'Server misconfiguration' });
   }
 
@@ -101,19 +100,12 @@ export default async function handler(req, res) {
     }
   } catch (err) {
     console.error('admin login rate limit check error:', err);
+    return res.status(503).json({ error: 'Login temporarily unavailable' });
   }
 
   let match = false;
   try {
-    if (adminPasswordHash) {
-      match = verifyPassword(password, adminPasswordHash);
-    } else if (adminPasswordPlain) {
-      console.warn('Warning: ADMIN_PASSWORD_HASH is not set. Falling back to plain ADMIN_PASSWORD.');
-      const secret = process.env.ADMIN_JWT_SECRET || 'fallback_secret';
-      const hmacA = crypto.createHmac('sha256', secret).update(String(password)).digest();
-      const hmacB = crypto.createHmac('sha256', secret).update(String(adminPasswordPlain)).digest();
-      match = crypto.timingSafeEqual(hmacA, hmacB);
-    }
+    match = verifyPassword(password, adminPasswordHash);
   } catch {
     match = false;
   }
@@ -124,6 +116,7 @@ export default async function handler(req, res) {
       await recordFailedLogin(ipHash);
     } catch (err) {
       console.error('admin login rate limit record error:', err);
+      return res.status(503).json({ error: 'Login temporarily unavailable' });
     }
     await wait(800);
     return res.status(401).json({ error: 'Invalid password' });

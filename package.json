@@ -7,6 +7,7 @@
     "@neondatabase/serverless": "^0.10.4",
     "@vercel/blob": "^2.8.1",
     "resend": "^4.0.0",
-    "svix": "^1.92.2"
+    "svix": "^1.92.2",
+    "xss": "1.0.17"
   }
 }

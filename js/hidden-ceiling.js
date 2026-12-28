@@ -487,6 +487,7 @@
             // doesn't have to expose it.
             try {
                 sessionStorage.setItem('hc_result_email', state.email);
+                sessionStorage.setItem('hc_click_token', data.clickToken || '');
                 if (data.calendly_url) sessionStorage.setItem('hc_calendly_url', data.calendly_url);
             } catch (_) {}
 
@@ -574,11 +575,14 @@
                 btn.href = calendly_url; 
                 btn.style.display = ''; 
                 btn.onclick = () => {
-                    if (state.email) {
+                    let clickToken;
+                    try { clickToken = sessionStorage.getItem('hc_click_token'); } catch (_) {}
+                    if (state.email && clickToken) {
                         fetch('/api/contact', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ action: 'track_click', email: state.email })
+                            keepalive: true,
+                            body: JSON.stringify({ action: 'track_click', email: state.email, clickToken })
                         }).catch(() => {});
                     }
                 };

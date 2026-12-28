@@ -670,7 +670,17 @@ async function handleHiddenCeiling(req, res) {
   const hasResultOverride = Object.values(rcRaw).some(v => v);
 
   const resultToken = signResult(center, scores.heart, scores.head, scores.action);
-  return res.status(200).json({ ok: true, result, scores, resultToken, emailSent, emailError, calendly_url: process.env.CALENDLY_URL || null, result_content: hasResultOverride ? resultContent : null });
+  const clickExpires = Date.now() + 24 * 60 * 60 * 1000;
+  const clickToken = process.env.ADMIN_JWT_SECRET
+    ? `${clickExpires}.${signBookingClick(normalizeEmail(email), clickExpires)}`
+    : null;
+  return res.status(200).json({ ok: true, result, scores, resultToken, clickToken, emailSent, emailError, calendly_url: process.env.CALENDLY_URL || null, result_content: hasResultOverride ? resultContent : null });
+}
+
+function signBookingClick(email, expires) {
+  return crypto.createHmac('sha256', process.env.ADMIN_JWT_SECRET)
+    .update(JSON.stringify(['booking-click', email, expires]))
+    .digest('hex');
 }
 
 async function handleCronDrip(req, res) {
@@ -914,13 +924,19 @@ export default async function handler(req, res) {
 
     if (action === 'track_click') {
       const trackEmail = normalizeEmail(req.body.email);
-      if (trackEmail) {
-        try {
-          await runMigrations();
-          await sql`UPDATE subscribers SET assessment_call_clicked_at = NOW() WHERE email = ${trackEmail}`;
-        } catch (e) {
-          console.error('track_click error:', e);
-        }
+      const match = typeof req.body.clickToken === 'string'
+        && /^(\d{13})\.([a-f0-9]{64})$/.exec(req.body.clickToken);
+      if (!trackEmail || !match || Number(match[1]) <= Date.now() || !process.env.ADMIN_JWT_SECRET
+          || !crypto.timingSafeEqual(Buffer.from(match[2], 'hex'), Buffer.from(signBookingClick(trackEmail, Number(match[1])), 'hex'))) {
+        return res.status(401).json({ error: 'Invalid tracking token' });
+      }
+      try {
+        await runMigrations();
+        await sql`UPDATE subscribers SET assessment_call_clicked_at = NOW()
+          WHERE email = ${trackEmail} AND assessment_call_clicked_at IS NULL`;
+      } catch (e) {
+        console.error('track_click error:', e);
+        return res.status(503).json({ error: 'Tracking temporarily unavailable' });
       }
       return res.status(200).json({ ok: true });
     }

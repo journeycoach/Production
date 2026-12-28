@@ -27,24 +27,26 @@ function readRawBody(req) {
 // Calendly signs: "<timestamp>.<raw-body-string>"
 function verifySignature(rawBody, headers) {
   const secret = process.env.CALENDLY_WEBHOOK_SECRET;
-  if (!secret) return true; // not configured — skip verification in dev
+  if (!secret?.trim()) return false;
 
-  const sigHeader = headers['calendly-webhook-signature'] || '';
-  const parts = Object.fromEntries(sigHeader.split(',').map(p => {
+  const sigHeader = headers['calendly-webhook-signature'];
+  if (typeof sigHeader !== 'string') return false;
+  const parts = Object.fromEntries(sigHeader.split(',').map(part => {
+    const p = part.trim();
     const idx = p.indexOf('=');
     return [p.slice(0, idx), p.slice(idx + 1)];
   }));
   const timestamp = parts.t;
   const received  = parts.v1;
-  if (!timestamp || !received) return false;
+  if (!timestamp || !received || !/^\d+$/.test(timestamp) || !/^[a-f\d]{64}$/i.test(received)) return false;
 
   // Reject messages older than 5 minutes
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
 
-  const payload = `${timestamp}.${rawBody.toString('utf8')}`;
   const expected = crypto
     .createHmac('sha256', secret)
-    .update(payload)
+    .update(`${timestamp}.`)
+    .update(rawBody)
     .digest('hex');
 
   try {
@@ -99,14 +101,19 @@ export default async function handler(req, res) {
   let body;
   try {
     rawBody = await readRawBody(req);
-    body = JSON.parse(rawBody.toString('utf8'));
   } catch {
-    return res.status(400).json({ error: 'Invalid JSON body' });
+    return res.status(400).json({ error: 'Unable to read request body' });
   }
 
   // Verify Calendly signature against the true raw bytes
   if (!verifySignature(rawBody, req.headers)) {
     return res.status(401).json({ error: 'Invalid signature' });
+  }
+
+  try {
+    body = JSON.parse(rawBody.toString('utf8'));
+  } catch {
+    return res.status(400).json({ error: 'Invalid JSON body' });
   }
 
   const { event, payload } = body || {};

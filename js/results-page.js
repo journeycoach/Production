@@ -333,6 +333,7 @@
             let calendlyUrl = sessionStorage.getItem('hc_calendly_url') || FALLBACK_CALENDLY_URL;
             if (calendlyUrl) {
                 const email = sessionStorage.getItem('hc_result_email') || '';
+                const clickToken = sessionStorage.getItem('hc_click_token') || '';
                 
                 // Prefill user details, custom answers (scores summary), and UTM tags for tracking
                 try {
@@ -359,9 +360,14 @@
                 if (btn) {
                     btn.href = calendlyUrl;
                     btn.style.display = 'inline-flex';
-                    if (email) {
+                    if (email && clickToken) {
                         btn.addEventListener('click', () => {
-                            fetch('/api/contact', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'track_click', email }) }).catch(()=>{});
+                            fetch('/api/contact', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                keepalive: true,
+                                body: JSON.stringify({ action: 'track_click', email, clickToken })
+                            }).catch(() => {});
                         });
                     }
                 }
