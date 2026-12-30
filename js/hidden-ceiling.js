@@ -61,7 +61,37 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
     const resultCard = document.getElementById('hc-result-card');
     const instinctHint = document.getElementById('hc-instinct-hint');
 
-    function render() {
+    const phone = matchMedia('(max-width:640px)');
+    const introPanels = ['.hc-left-heading','.hc-uncover'].map(selector => {
+        const block = document.querySelector(selector);
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = block.querySelector('.eyebrow,.hc-uncover-label').textContent;
+        details.append(summary);
+        return {block,details};
+    });
+    function layoutIntro() {
+        const cards = introPanels[1].block;
+        if (phone.matches) document.querySelector('.hc-trust').before(cards);
+        for (const {block,details} of introPanels) {
+            if (phone.matches) {
+                block.replaceWith(details);
+                details.append(block);
+            } else if (details.isConnected) {
+                details.replaceWith(block);
+            }
+        }
+        if (!phone.matches) document.querySelector('.hc-layout').prepend(cards);
+    }
+    layoutIntro();
+    phone.addEventListener('change',layoutIntro);
+    document.getElementById('hc-begin').onclick = () => {
+        shell.setAttribute('tabindex','-1');
+        shell.focus({preventScroll:true});
+        shell.scrollIntoView({block:'start',behavior:'instant'});
+    };
+
+    function render({ focusIntro = true } = {}) {
         const step = ASSESSMENT_STEPS[state.stepIndex];
         const totalSteps = ASSESSMENT_STEPS.length;
         const questionCount = totalSteps - 1; // intro step doesn't count
@@ -135,7 +165,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
                     saveProgress();
                 });
             });
-            document.getElementById('hc-firstName')?.focus();
+            if (focusIntro) document.getElementById('hc-firstName')?.focus();
             return;
         }
 
@@ -147,7 +177,11 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
             errorEl.textContent = '';
             saveProgress();
         });
-        document.getElementById('hc-question-title')?.focus();
+        const title = document.getElementById('hc-question-title');
+        if (phone.matches) {
+            title.focus({preventScroll:true});
+            shell.scrollIntoView({block:'start',behavior:'instant'});
+        } else title.focus();
     }
 
     function validateCurrentStep() {
@@ -352,7 +386,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
                     render();
                 });
             } else {
-                render();
+                render({ focusIntro: false });
             }
         }
     }

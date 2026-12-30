@@ -102,15 +102,14 @@
             margin: 0 auto;
             padding: 0 1.5rem;
             display: grid;
-            grid-template-columns: 340px 1fr;
-            gap: 2.5rem;
+            grid-template-columns: 4fr 6fr;
+            gap: 28px 44px;
             align-items: start;
         }
 
         /* ── Left column: heading + cards + trust ─────────────────── */
         .hc-left-col {
-            position: sticky;
-            top: 90px;
+            position: static;
             display: flex;
             flex-direction: column;
             gap: 1.5rem;
@@ -144,7 +143,7 @@
             margin: 0;
         }
 
-        /* ── "What You'll Uncover" cards in left col ──────────────── */
+        /* ── "What You'll Uncover" cards above the form ──────────────── */
         .hc-uncover-label {
             font-size: 0.68rem;
             letter-spacing: 3px;
@@ -604,6 +603,22 @@
         }
 
         /* ── Responsive ──────────────────────────────────────────── */
+        .hc-uncover { grid-column: 1 / -1; }
+
+        @media (min-width: 641px) {
+            .hc-header img { width: 158px !important; }
+            .hc-cards-stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+            .hc-card { flex-direction: column; padding: 18px; }
+            .hc-trust { flex-direction: row; flex-wrap: wrap; gap: 12px; }
+            .hc-trust-item { font-size: 12px; }
+            .hc-left-heading p { line-height: 1.65; }
+            .hc-form-card { padding: 26px; }
+            .hc-assessment-shell { gap: 10px; }
+            .hc-step-card { padding: 6px 0; }
+            .hc-step-copy { margin-bottom: 12px; }
+            .hc-step-eyebrow, .hc-error:empty { display: none; }
+        }
+
         @media (max-width: 860px) {
             .hc-layout {
                 grid-template-columns: 1fr;
@@ -615,7 +630,7 @@
 
             .hc-cards-stack {
                 display: grid;
-                grid-template-columns: repeat(3, 1fr);
+                grid-template-columns: repeat(2, 1fr);
                 gap: 0.75rem;
             }
 
@@ -670,7 +685,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="css/hidden-ceiling-ranking.css?v=1">
+    <link rel="stylesheet" href="css/hidden-ceiling-ranking.css?v=2">
 </head>
 
 <body>
@@ -720,6 +735,7 @@
                     <p class="reveal-text delay-200" style="margin: 0 auto 1.5rem auto; max-width: 600px; font-size: 1.05rem; line-height: 1.6;">
                         Where you naturally focus your attention shapes both what you see and what you miss. What you miss may be creating a Hidden Ceiling in your leadership.
                     </p>
+                    <button type="button" id="hc-begin" class="hc-btn hc-btn-primary">Begin My Assessment</button>
                     <div class="hc-divider reveal-text delay-300" style="margin: 0 auto; justify-content: center; max-width: 200px;"><span></span></div>
                 </div>
             </div>
@@ -729,9 +745,45 @@
         <section class="hc-form-section">
             <div class="hc-layout">
 
-                <!-- Left column: heading + cards + trust -->
+                <div class="hc-uncover">
+                    <span class="hc-uncover-label">What You'll Uncover</span>
+                    <div class="hc-cards-stack">
+                        <div class="hc-card">
+                            <svg class="hc-card-icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <div class="hc-card-body">
+                                <h3>Your Leadership Focus</h3>
+                                <p>Discover what tends to catch your attention in everyday decisions and under pressure.</p>
+                            </div>
+                        </div>
+                        <div class="hc-card">
+                            <svg class="hc-card-icon" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <div class="hc-card-body">
+                                <h3>What You May Overlook</h3>
+                                <p>Consider what may receive less attention when you rely on your usual approach.</p>                                </div>
+                        </div>
+                        <div class="hc-card">
+                            <svg class="hc-card-icon" viewBox="0 0 24 24">
+                                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
+                            </svg>
+                            <div class="hc-card-body">
+                                <h3>A Possible Hidden Ceiling</h3>
+                                <p>Explore an example of how a strength could begin to limit your impact.</p>
+                            </div>
+                        </div>
+                        <div class="hc-card">
+                            <svg class="hc-card-icon" viewBox="0 0 24 24">
+                                <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+                            </svg>
+                            <div class="hc-card-body">
+                                <h3>A Question to Explore</h3>
+                                <p>Take a question into your next conversation with a colleague or coach.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Left column: introduction and trust badges -->
                 <div class="hc-left-col fade-in-scroll">
-                    <!-- About (first) -->
                     <div class="hc-left-heading">
                         <span class="eyebrow">About This Assessment</span>
                         <p>Every leader draws on three centers of intelligence.</p>
@@ -740,44 +792,6 @@
                         <strong>Your Action Center</strong> helps you sense what needs to happen and respond.</p>
                         <p>You have access to all three. Yet you may naturally give one more attention than the others, particularly under pressure.</p>
                         <p>That natural preference can be the source of some of your greatest leadership strengths. It can also contribute to a blind spot that becomes a Hidden Ceiling.</p>
-                    </div>
-
-                    <!-- What You'll Uncover (second) -->
-                    <div>
-                        <span class="hc-uncover-label">What You'll Uncover</span>
-                        <div class="hc-cards-stack">
-                            <div class="hc-card">
-                                <svg class="hc-card-icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                <div class="hc-card-body">
-                                    <h3>Your Leadership Focus</h3>
-                                    <p>Discover what tends to catch your attention in everyday decisions and under pressure.</p>
-                                </div>
-                            </div>
-                            <div class="hc-card">
-                                <svg class="hc-card-icon" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                <div class="hc-card-body">
-                                    <h3>What You May Overlook</h3>
-                                    <p>Consider what may receive less attention when you rely on your usual approach.</p>                                </div>
-                            </div>
-                            <div class="hc-card">
-                                <svg class="hc-card-icon" viewBox="0 0 24 24">
-                                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-                                </svg>
-                                <div class="hc-card-body">
-                                    <h3>A Possible Hidden Ceiling</h3>
-                                    <p>Explore an example of how a strength could begin to limit your impact.</p>
-                                </div>
-                            </div>
-                            <div class="hc-card">
-                                <svg class="hc-card-icon" viewBox="0 0 24 24">
-                                    <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
-                                </svg>
-                                <div class="hc-card-body">
-                                    <h3>A Question to Explore</h3>
-                                    <p>Take a question into your next conversation with a colleague or coach.</p>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     <!-- Trust badges -->
@@ -853,7 +867,7 @@
     <script src="js/nav.js?v=12" defer></script>
     <script src="js/visit-tracker.js?v=4" defer></script>
     <script src="js/main.js?v=7" defer></script>
-    <script type="module" src="js/hidden-ceiling.js?v=14"></script>
+    <script type="module" src="js/hidden-ceiling.js?v=17"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initHcTurnstile&render=explicit" async defer></script>
 </body>
 

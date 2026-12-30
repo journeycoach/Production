@@ -73,6 +73,29 @@ async function init() {
       <button class="share-btn share-btn-copy" id="copy-link-btn">Copy Assessment Link</button><span id="copy-status" role="status"></span>
     </div>
     <p class="retake-link"><a href="/leaders-hidden-ceiling.html">Retake the assessment</a></p>`;
+  if (v.ranks) {
+    const phone = matchMedia('(max-width:640px)');
+    const metric = container.querySelector('.result-score-metric');
+    const scoresGrid = container.querySelector('.score-grid');
+    const table = container.querySelector('table').closest('section');
+    const insight = table.nextElementSibling;
+    const details = document.createElement('details');
+    details.className = 'hc-rankings';
+    const summary = document.createElement('summary');
+    summary.textContent = 'View scores and response rankings';
+    details.append(summary);
+    function layoutResults() {
+      if (phone.matches) {
+        insight.after(details);
+        details.append(metric,scoresGrid,table);
+      } else if (details.isConnected) {
+        insight.before(metric,scoresGrid,table);
+        details.remove();
+      }
+    }
+    layoutResults();
+    phone.addEventListener('change',layoutResults);
+  }
   document.getElementById('results-loading').style.display = 'none';
   container.style.display = 'block';
   container.querySelector('h1').setAttribute('tabindex','-1');

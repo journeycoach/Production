@@ -73,6 +73,16 @@
             .result-score-metric { grid-template-columns: 1fr; gap: 0.8rem; }
             .score-grid { grid-template-columns: 1fr; }
         }
+        @media (max-width:640px) {
+            .results-wrap:has(.hc-rankings) { padding:5.5rem 14px 3rem }
+            #results-content:has(.hc-rankings) .results-summary { margin-bottom:1rem; line-height:1.4 }
+            #results-content:has(.hc-rankings) .results-card { padding:1rem; margin-bottom:1rem }
+            .hc-rankings { margin-bottom:1rem }
+            .hc-rankings summary { cursor:pointer; padding:14px 10px; font-weight:600; border-block:1px solid var(--results-card-border) }
+            .hc-rankings[open] summary { margin-bottom:1rem }
+            .hc-rankings .result-score-metric { padding:1rem; grid-template-columns:1fr }
+            .hc-rankings .score-grid { grid-template-columns:1fr; gap:.5rem; margin-bottom:1rem }
+        }
     </style>
 </head>
 <body>
@@ -119,6 +129,6 @@
     <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     <script src="js/main.js?v=7" defer></script>
     <script src="js/nav.js?v=12" defer></script>
-    <script type="module" src="js/results-page.js?v=12"></script>
+    <script type="module" src="js/results-page.js?v=13"></script>
 </body>
 </html>
