@@ -2,14 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/gtm.js?v=2" defer></script>
     <title>Your Hidden Ceiling Result | Your Journey Coach</title>
-    <meta name="description" content="See your Hidden Ceiling assessment result and discover which leadership pattern is quietly limiting your impact.">
+    <meta name="description" content="Explore your leadership focus and possible Hidden Ceiling based on your responses.">
     <meta name="robots" content="noindex,follow">
     <meta property="og:type" content="website">
     <meta property="og:title" content="My Hidden Ceiling Result | Your Journey Coach">
-    <meta property="og:description" content="Discover which leadership pattern is quietly limiting your impact.">
+    <meta property="og:description" content="Explore your leadership focus and possible limiting behaviors.">
     <meta property="og:image" content="https://www.journeycoach.co/assets/images/about_john.jpg">
     <meta property="og:url" content="https://www.journeycoach.co/results.html">
     <link rel="canonical" href="https://www.journeycoach.co/results.html">
@@ -46,6 +46,9 @@
         .score-bar-track { background: rgba(28,35,33,0.1); border-radius: 999px; height: 5px; margin-top: 0.6rem; overflow: hidden; }
         .score-bar-fill { height: 100%; border-radius: 999px; background: rgba(28,35,33,0.28); transition: width 0.6s ease; }
         .score-card.is-primary .score-bar-fill { background: var(--color-accent-gold); }
+        .results-card h2 { margin-top: 0; }
+        .results-card section p { margin-top: .4rem; }
+        .share-btn { min-height: 44px; }
         .confidence-badge { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.38em 0.78em; border-radius: 999px; white-space: nowrap; }
         .confidence-badge.strong  { background: rgba(83,128,96,0.14);  color: #315f3c; border: 1px solid rgba(83,128,96,0.28); }
         .confidence-badge.clear   { background: rgba(197,160,101,0.16); color: #8b6228; border: 1px solid rgba(197,160,101,0.32); }
@@ -102,7 +105,7 @@
             <div id="results-content" style="display:none;"></div>
             <div id="results-error" class="error-state" style="display:none;">
                 <p>We couldn't load your results. The link may be invalid or expired.</p>
-                <a href="/Hidden-Ceiling.html" class="btn-primary">Take the Assessment</a>
+                <a href="/leaders-hidden-ceiling.html" class="btn-primary">Take the Assessment</a>
             </div>
         </div>
     </main>
@@ -115,7 +118,7 @@
 
     <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     <script src="js/main.js?v=7" defer></script>
-    <script src="js/nav.js" defer></script>
-    <script src="js/results-page.js?v=2" defer></script>
+    <script src="js/nav.js?v=12" defer></script>
+    <script type="module" src="js/results-page.js?v=12"></script>
 </body>
 </html>

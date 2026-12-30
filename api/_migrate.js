@@ -113,6 +113,7 @@ export async function runMigrations() {
       ADD COLUMN IF NOT EXISTS score_heart               INT,
       ADD COLUMN IF NOT EXISTS score_head                INT,
       ADD COLUMN IF NOT EXISTS score_action              INT,
+      ADD COLUMN IF NOT EXISTS assessment_version       TEXT,
       ADD COLUMN IF NOT EXISTS source_history            JSONB DEFAULT '[]',
       ADD COLUMN IF NOT EXISTS drip_step                 INT DEFAULT 0,
       ADD COLUMN IF NOT EXISTS last_email_sent_at        TIMESTAMPTZ DEFAULT NOW(),
@@ -718,5 +719,17 @@ export async function runMigrations() {
     `;
   }
 
+  // One row per completion. Assessment responses never enroll a subscriber.
+  await sql`
+    CREATE TABLE IF NOT EXISTS leader_assessments (
+      id UUID PRIMARY KEY,
+      completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      name TEXT NOT NULL, email TEXT NOT NULL, source TEXT NOT NULL,
+      result_center TEXT NOT NULL, result JSONB NOT NULL, responses JSONB NOT NULL,
+      attribution JSONB NOT NULL, message_id TEXT UNIQUE,
+      email_status TEXT NOT NULL DEFAULT 'pending', email_status_at TIMESTAMPTZ,
+      clicked_at TIMESTAMPTZ, booked_at TIMESTAMPTZ
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS leader_assessments_completed ON leader_assessments (completed_at DESC, id DESC)`;
   migrated = true;
 }

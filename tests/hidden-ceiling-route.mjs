@@ -1,0 +1,80 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+import assert from 'node:assert/strict';
+import { ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from '../js/hidden-ceiling-core.js';
+import { buildResultEmail } from '../js/hidden-ceiling-presentation.js';
+import { sealResult, openResult } from '../api/_hidden-ceiling-result.js';
+const source=fs.readFileSync(new URL('../api/contact.js',import.meta.url),'utf8')
+  .replace(/^import .*;\n/gm,'').replace('export default async function handler','async function handler').replace('export function getResultMetaConfig','function getResultMetaConfig');
+let updates=[],storageFailure=false,writes=[],emails=[],captchaCalls=0, emailFailure=false, captchaValid=true;
+const context=vm.createContext({
+  console:{error(){},log(){}}, crypto, Buffer, URL, URLSearchParams, VERSION, ASSESSMENT_FORM, configSignature, scoreAssessment, buildResultEmail, sealResult, openResult,
+  process:{env:{ADMIN_JWT_SECRET:'unit-test-key', RESEND_API_KEY:'mock', CALENDLY_URL:'https://example.com/call'}},
+  runMigrations:async()=>{},
+  sql:async (parts,...values)=>{
+    const query=parts.join('?');
+    if(query.includes('rate_limit_disabled'))return [{setting_value:'true'}];
+    if(query.includes('INSERT INTO leader_assessments')){
+      if(storageFailure)throw Error('offline');
+      writes.push({query,values});return [];
+    }
+    if(query.includes('UPDATE leader_assessments')){updates.push({query,values});return [{id:values.at(-1)}];}
+    throw Error('Unexpected DB access: '+query);
+  },
+  Resend:class {emails={send:async message=>{emails.push(message);return emailFailure?{error:{message:'mock failure'}}:{data:{id:'mock'}};}};},
+  fetch:async()=>{captchaCalls++;return {json:async()=>({success:captchaValid})};}
+});
+vm.runInContext(source,context);
+async function request(method,body={},query={}) {
+  const res={setHeader(){},status(code){this.code=code;return this;},json(data){this.body=data;return this;}};
+  await context.handler({method,body,query,headers:{}},res);
+  return res;
+}
+const rank=most=>({most,least:(most+1)%3});
+const answers=Object.fromEntries(ASSESSMENT_FORM.questions.map(q=>[q.id,rank(q.options.findIndex(o=>o.center==='heart'))]));
+
+const payload={action:'hidden_ceiling',name:'Sample Leader',email:'sample@example.invalid',answers,assessment_version:VERSION,config_sig:configSignature(),'cf-turnstile-response':'test'};
+assert.equal((await request('POST',{...payload,assessment_version:undefined})).code,409);
+assert.equal((await request('POST',{...payload,config_sig:'old'})).code,409);
+assert.equal((await request('POST',{...payload,answers:{...answers,q9:null}})).code,400);
+assert.equal(writes.length,0);assert.equal(emails.length,0);assert.equal(captchaCalls,0);
+captchaValid=false;
+assert.equal((await request('POST',payload)).code,400);
+assert.equal(writes.length,0);assert.equal(emails.length,0);
+captchaValid=true;
+const response=await request('POST',payload);
+assert.equal(response.code,200);assert.equal(response.body.emailSent,true);
+assert.equal(response.body.result.center,'heart');
+assert.equal(writes.length,1);assert.equal(emails.length,1);
+assert.equal(writes[0].values[3],'heart');assert.equal(JSON.parse(writes[0].values[4]).scores.heart,9);
+assert.equal(JSON.parse(writes[0].values[4]).version,VERSION);
+assert.equal(JSON.parse(writes[0].values[5]).length,9);
+assert.equal(updates[0].values[1],'sent');
+assert.ok(emails[0].html.includes('lhc-'+writes[0].values[0]));
+const click={action:'track_click',email:payload.email,clickToken:response.body.clickToken};
+assert.equal((await request('POST',click)).code,200);
+assert.equal(updates.at(-1).values[0],writes[0].values[0]);
+assert.equal((await request('POST',{...click,email:'different@example.invalid'})).code,401);
+assert.match(emails[0].html,/Where your attention goes/);
+assert.match(emails[0].html,/Where a Hidden Ceiling may emerge/);
+assert.match(emails[0].html,/Heart: 9 of 9/);
+assert.match(emails[0].html,/How you ranked/);
+const verified=await request('GET',{}, {action:'verify_result_v2',token:response.body.resultToken});
+assert.equal(verified.body.valid,true);
+assert.deepEqual(verified.body.result,response.body.result);
+assert.equal((await request('GET',{}, {action:'verify_result_v2',token:'bad'})).body.valid,false);
+emailFailure=true;
+const failed=await request('POST',payload);
+assert.equal(failed.code,200);assert.equal(failed.body.emailSent,false);assert.ok(failed.body.resultToken);
+const even=Object.fromEntries(ASSESSMENT_FORM.questions.map((q,i)=>[q.id,rank(q.options.findIndex(o=>o.center===['head','heart','action'][i%3]))]));
+emailFailure=false;
+const tie=await request('POST',{...payload,answers:even});
+assert.equal(tie.body.result.center,'inconclusive');assert.equal(tie.body.emailSent,true);
+assert.deepEqual(emails.at(-1).html.match(/\/assets\/downloads\/[^"]+\.pdf/g),['/assets/downloads/hidden_ceiling_head_heart_action.pdf']);
+assert.equal(new Set(writes.map(w=>w.values[0])).size,3);
+assert.ok(updates.some(u=>u.values[1]==='failed'));
+storageFailure=true;
+assert.equal((await request('POST',payload)).code,503);
+assert.equal(emails.length,3);
+console.log('PASS: actual contact route with mocked CAPTCHA, database and email: invalid/stale answers rejected, focus-only copy, versioned storage, authenticated result, email failure and tie.');

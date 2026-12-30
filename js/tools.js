@@ -62,6 +62,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function normalizeTool(tool) {
+        if (/(?:^|\/)(?:hidden-ceiling|leadership-center-assessment)\.html(?:[?#]|$)/i.test(tool.externalUrl || tool.external_url || '')) {
+            tool = {...tool, title:'The Leader’s Hidden Ceiling Assessment', externalUrl:'/leaders-hidden-ceiling.html',
+                description:'Explore your leadership focus and what you may overlook.'};
+        }
         return {
             ...tool,
             fileUrl: tool.fileUrl || tool.file_url || null,

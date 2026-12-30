@@ -272,6 +272,7 @@ export default async function handler(req, res) {
           name         = COALESCE(EXCLUDED.name, subscribers.name),
           source       = EXCLUDED.source,
           result_center = EXCLUDED.result_center,
+          assessment_version = NULL,
           assessment_scores = EXCLUDED.assessment_scores
       `;
 

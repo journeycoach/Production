@@ -192,6 +192,20 @@ export default async function handler(req, res) {
   if (!requireAuth(req, res)) return;
   await runMigrations();
 
+  if (req.query.type === 'leader-assessments') {
+    if (req.method !== 'GET') return res.status(405).json({error:'Method not allowed'});
+    res.setHeader('Cache-Control','private, no-store');
+    const cursor = req.query.before || null;
+    if (cursor && !/^[a-f0-9-]{36}$/.test(cursor)) return res.status(400).json({error:'Invalid cursor'});
+    const rows = await sql`
+      SELECT id,completed_at,name,email,result_center,result,responses,source,attribution,
+             email_status,email_status_at,clicked_at,booked_at FROM leader_assessments
+      WHERE ${cursor}::uuid IS NULL OR (completed_at,id) <
+        (SELECT completed_at,id FROM leader_assessments WHERE id=${cursor}::uuid)
+      ORDER BY completed_at DESC,id DESC LIMIT 100`;
+    return res.status(200).json({rows,next:rows.length===100 ? rows[99].id : null});
+  }
+
   // Analytics sub-resource
   if (req.query.type === 'analytics') return handleAnalytics(req, res);
 
@@ -204,7 +218,7 @@ export default async function handler(req, res) {
       try {
         const rows = await sql`
           SELECT s.id, s.email, s.name, s.source, s.source_history, s.created_at, s.result_center,
-            s.score_heart, s.score_head, s.score_action, s.drip_step, s.last_email_sent_at,
+            s.score_heart, s.score_head, s.score_action, s.assessment_version, s.drip_step, s.last_email_sent_at,
             s.attribution_source, s.first_attribution_source, s.landing_page, s.referrer,
             s.utm_source, s.utm_medium, s.utm_campaign, s.utm_term, s.utm_content, s.attribution,
             s.assessment_scores,

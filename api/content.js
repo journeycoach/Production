@@ -415,9 +415,9 @@ function renderPostHtml(post, showAssessmentCta = true) {
           <div class="post-sidebar-inner">
             <div class="sidebar-cta">
               <p class="sidebar-cta-eyebrow">Free · 2 Minutes</p>
-              <h3>Discover your leadership blind spot</h3>
-              <p>The Hidden Ceiling Assessment reveals the specific pattern that limits leaders in your center — and what to do about it.</p>
-              <a href="/Hidden-Ceiling.html" class="btn-primary">Take the Free Assessment</a>
+              <h3>Discover Your Hidden Leadership Ceiling</h3>
+              <p>The Leader’s Hidden Ceiling Assessment explores your leadership focus and possible limiting behaviors.</p>
+              <a href="/leaders-hidden-ceiling.html" class="btn-primary">Take the Free Assessment</a>
             </div>
           </div>
         </aside>` : ''}
@@ -435,7 +435,7 @@ function renderPostHtml(post, showAssessmentCta = true) {
       </div>
     </div>
   </footer>
-  <script src="/js/nav.js" defer></script>
+  <script src="/js/nav.js?v=12" defer></script>
   <script src="/js/main.js?v=7" defer></script>
   <script src="/js/site-styles.js?v=3" defer></script>
   <script>
@@ -494,7 +494,7 @@ function render404Html() {
     <p style="color:var(--color-text-secondary);margin-bottom:2rem;">This post may have moved or been removed.</p>
     <a href="/blog.html" style="color:var(--color-accent-gold);text-decoration:none;font-size:.9rem;text-transform:uppercase;letter-spacing:.08em;">&larr; Back to all posts</a>
   </main>
-  <script src="/js/nav.js" defer></script>
+  <script src="/js/nav.js?v=12" defer></script>
   <script src="/js/main.js?v=7" defer></script>
 </body>
 </html>`;
@@ -527,7 +527,7 @@ function buildSitemapXml(posts) {
     <lastmod>${staticLastmod}</lastmod>
   </url>
   <url>
-    <loc>https://www.journeycoach.co/Hidden-Ceiling.html</loc>
+    <loc>https://www.journeycoach.co/leaders-hidden-ceiling.html</loc>
     <lastmod>${staticLastmod}</lastmod>
   </url>
   <url>

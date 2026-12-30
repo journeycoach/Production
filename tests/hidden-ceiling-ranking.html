@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hidden Ceiling | Ranking preview</title><style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 16px;max-width:700px;background:#f6f4ee;color:#1a3436;font:16px/1.5 system-ui}header,nav,.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{padding-bottom:16px;border-bottom:1px solid #bdad90}header strong{font:22px Georgia}small{color:#53635f}h1{font:clamp(23px,4vw,32px)/1.24 Georgia;margin:12px 0}.hc-choice{background:white;border:1px solid #d2d7d2;border-radius:12px;padding:15px;margin:12px 0}.hc-choice p{margin:0 0 10px}button{min-height:44px;padding:8px 14px;font:inherit;cursor:pointer;border:1px solid #657573;color:#1a3436;background:white;border-radius:7px}#next{background:#194448;color:white}button:focus-visible,a:focus-visible{outline:3px solid #b67a24;outline-offset:2px}button:disabled{opacity:.5;cursor:default}nav{margin-top:16px}a{color:#225955}table{width:100%;border-collapse:collapse;background:white}th,td{padding:9px 4px;border-bottom:1px solid #cfd3cb;text-align:center}th:first-child{text-align:left}@media(max-width:420px){button,table{font-size:14px}button{padding:7px 10px}.hc-choice{padding:12px}}
+</style><link rel="stylesheet" href="/css/hidden-ceiling-ranking.css?v=1"></head><body><header><strong>Your Journey Coach</strong><small>Local ranking preview</small></header>
+<main><p id="step"></p><h1 id="title" tabindex="-1"></h1><div id="body"></div><div id="status" role="status"></div>
+<nav><button id="back">Back</button><button id="next">Continue</button></nav></main>
+<p><a href="/leaders-hidden-ceiling.html">Try the full assessment</a></p>
+<script type="module">
+import {ASSESSMENT_FORM,completeRanking,scoreAssessment} from '/js/hidden-ceiling-core.js?v=8';
+import {rankingCards,bindRanking} from '/js/hidden-ceiling-ranking.js?v=1';
+import {resultView} from '/js/hidden-ceiling-presentation.js?v=8';
+const qs=ASSESSMENT_FORM.questions;
+const el=id=>document.getElementById(id);
+const picks=qs.map(()=>({}));
+let i=0;
+function render(){
+ const q=qs[i];
+ el('back').disabled=i===0;
+ el('status').textContent='';
+ if(q){
+ el('step').textContent=q.section+' · '+(i+1)+' of '+qs.length;
+ el('title').textContent=q.title;
+ el('body').innerHTML='<p>Choose what feels most natural and least natural to you. The remaining response falls in the middle.</p>'+rankingCards(q);
+ el('next').disabled=!bindRanking(el('body'),q,picks[i],complete=>{el('next').disabled=!complete});
+ el('next').textContent=i===qs.length-1?'Compare results':'Continue';
+ }else{
+ el('step').textContent='Nine situations · Your choices';
+ el('title').textContent='Where does your attention go?';
+ const view=resultView(scoreAssessment(Object.fromEntries(qs.map((q,j)=>[q.id,picks[j]]))));
+ el('body').innerHTML='<p>'+view.focus.title+'. '+view.focus.detail+'</p><table><thead><tr><th>Focus</th><th>Most</th><th>Middle</th><th>Least</th><th>Points</th></tr></thead><tbody>'+
+ view.ranks.map(([label,m,s,l])=>'<tr><th scope="row">'+label+'</th><td>'+m+'</td><td>'+s+'</td><td>'+l+'</td><td>'+(2*m+s)+'</td></tr>').join('')+'</tbody></table><p>Only Most selections determine your focus. For comparison, points count Most as 2, Middle as 1 and Least as 0.</p><p>'+view.limitation+'</p>';
+ el('next').textContent='Start over';el('next').disabled=false;
+ }
+ el('title').focus();
+}
+el('next').onclick=()=>{if(i===qs.length){i=0;picks.forEach((_,j)=>picks[j]={})}else if(completeRanking(qs[i],picks[i]))i++;render()};
+el('back').onclick=()=>{if(i>0)i--;render()};render();
+</script></body></html>

@@ -525,7 +525,7 @@
       navLinks=Array.isArray(nav.nav_links)?nav.nav_links:[];
       footerLinks=Array.isArray(nav.footer_links)&&nav.footer_links.length>0
         ? nav.footer_links
-        : [{label:'Blog',url:'/blog.html',visible:true},{label:'Tools & Resources',url:'/tools.html',visible:true},{label:'The Enneagram',url:'/enneagram.html',visible:true},{label:'Hidden Ceiling Assessment',url:'/Hidden-Ceiling.html',visible:true}];
+        : [{label:'Blog',url:'/blog.html',visible:true},{label:'Tools & Resources',url:'/tools.html',visible:true},{label:'The Enneagram',url:'/enneagram.html',visible:true},{label:'Leader’s Hidden Ceiling Assessment',url:'/leaders-hidden-ceiling.html',visible:true}];
       renderNavLinks(); renderFooterLinks();
       if(nav.cta_button){document.getElementById('ctaLabel').value=nav.cta_button.label||'';document.getElementById('ctaUrl').value=nav.cta_button.url||'';document.getElementById('ctaVisible').checked=nav.cta_button.visible!==false;}
     }

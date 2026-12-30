@@ -4,6 +4,21 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-30 · Codex, Leader’s Hidden Ceiling release
+
+- John approved the assessment for GitHub and production after local review. Keep the unapproved November Leadership Lens styling separate. For release verification check the homepage CTA, redirect, inactive archive, seven PDF links, results API and authenticated admin route. No live test participant or email is required.
+
+## 2026-12-30 · Codex, Leader’s Hidden Ceiling local review
+
+- Local only. John requires review and approval before any push or deployment. The homepage and former URL lead to /leaders-hidden-ceiling.html. The inactive /leadership-center-assessment.html has read-only admin previews. The local review server uses the default archived questions and fictional report data.
+- Start with HC_PREVIEW_PORT=8791 node tests/hidden-ceiling-preview.mjs. Review /, /admin-review and /leadership-center-assessment.html?preview=1. The actual authenticated report lives at /admin/subscribers.html?tab=leader-assessments.
+- One leader_assessments row per completion with answers and attribution. No subscriber upsert or campaign enrollment. The immediate email includes one guide. Resend events use message ID. Tagged Calendly bookings use attempt ID and matching email. Untagged bookings retain existing behavior.
+- Passed offline Chrome walkthroughs at 390 and 1366px, mocked assessment and report routes, booking, scoring and offline previews. Before deployment verify migration, historical configuration, real provider callbacks, CAPTCHA and transactional delivery in an approved environment. Separate unrelated changes. PDF generator now included in tests/hidden-ceiling-guides.py.
+
+## 2026-12-30 · Codex, Hidden Ceiling terminology
+
+- Local only. Updated the introduction, labels and seven result subtitles to Head, Heart and Action, including shared email copy and offline review. Scoring unchanged. Assessment, route and review tests passed. Updated all seven two-page guide PDFs from shared results copy with tailored exercises using ../tools/hidden-ceiling-guides.py. Checked renders, embedded URLs and guide paths offline. Even splits now receive only the Head + Heart + Action guide.
+
 ## 2026-11-12 · Codex, three-page Leadership Lens release
 
 - **Live now:** reorganized the six questions into three participant pages with two questions each. Page 1 contains the important-disagreement pair, Page 2 contains the team-initiative pair, and Page 3 contains the separate pressure questions. Hidden Head/Heart/Gut mappings remain in data only and are not rendered in participant questions or answers.

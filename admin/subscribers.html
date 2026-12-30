@@ -11,6 +11,11 @@
     .page-tab { background: var(--admin-card-bg); color: var(--admin-muted); border: 1px solid var(--admin-border); border-radius: 999px; padding: 10px 18px; font-size: 0.875rem; font-weight: 600; cursor: grab; transition: border-color 0.2s, color 0.2s, background-color 0.2s; }
     .page-tab:hover { border-color: var(--admin-accent); color: var(--admin-text); }
     .page-tab.is-active { background: var(--admin-accent); color: var(--admin-bg); border-color: var(--admin-accent); }
+    #lhc-distribution div { padding:12px; border:1px solid var(--admin-border);border-radius:10px; }
+    #lhc-distribution strong { font-size:1.4rem;color:var(--admin-accent); }
+    #lhc-rows td { vertical-align:top; padding:12px; border-bottom:1px solid var(--admin-border); }
+    #lhc-rows tr[hidden] { display:none; }
+    #lhc-rows td[colspan] { white-space:normal;overflow-wrap:anywhere;line-height:1.6; }
     .page-tab-panel { display: none; }
     .page-tab-panel.is-active { display: block; }
     .center-subtab { background: var(--admin-card-bg); color: var(--admin-muted); border: 1px solid var(--admin-border); border-radius: 999px; padding: 8px 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background-color 0.2s; }
@@ -209,14 +214,34 @@
 
       <div class="page-tabs" role="tablist">
         <button type="button" class="page-tab is-active" data-tab="subscribers"       role="tab" aria-selected="true">Subscribers</button>
+        <button type="button" class="page-tab" data-tab="leader-assessments" role="tab" aria-selected="false">Leader’s Hidden Ceiling</button>
         <button type="button" class="page-tab"           data-tab="drip-campaigns"    role="tab" aria-selected="false">Drip Campaigns</button>
-        <button type="button" class="page-tab"           data-tab="assessment-emails" role="tab" aria-selected="false">Assessment Emails</button>
-        <button type="button" class="page-tab"           data-tab="assessment-form"   role="tab" aria-selected="false">Assessment Editor</button>
-        <button type="button" class="page-tab"           data-tab="results"           role="tab" aria-selected="false">Result Pages</button>
+        <button type="button" class="page-tab"           data-tab="assessment-emails" role="tab" aria-selected="false">Legacy Emails</button>
+        <button type="button" class="page-tab"           data-tab="assessment-form"   role="tab" aria-selected="false">Leadership Center Archive</button>
+        <button type="button" class="page-tab"           data-tab="results"           role="tab" aria-selected="false">Legacy Results</button>
         <button type="button" class="page-tab"           data-tab="free-guide"        role="tab" aria-selected="false">Free Guide</button>
       </div>
 
       <!-- ── Subscribers tab ─────────────────────────────────────────── -->
+      <section class="page-tab-panel card" data-panel="leader-assessments">
+        <h2>Leader’s Hidden Ceiling</h2>
+        <p>Each attempt is listed separately. Select a name to see ranked answers. Only the results email is sent.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <input class="form-control" style="flex:1;min-width:180px" type="search" id="lhc-search" aria-label="Search name, email or source" placeholder="Name, email or source">
+          <select class="form-control" style="width:auto" id="lhc-outcome" aria-label="Outcome"><option value="">All outcomes</option></select>
+          <button class="btn btn-secondary" id="lhc-refresh">Refresh</button>
+          <button class="btn btn-primary" id="lhc-export" disabled>Export filtered CSV</button>
+        </div>
+        <h3 id="lhc-summary"></h3>
+        <div id="lhc-distribution" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"></div>
+        <p>Most scores appear in Head / Heart / Action order. Call activity reflects tracked links only.</p>
+        <div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Participant</th><th>Completed</th><th>Outcome</th><th>Email status</th><th>Call clicked</th><th>Booked</th><th>Source</th></tr></thead>
+          <tbody id="lhc-rows"></tbody></table></div>
+        <div style="margin-top:16px"><button class="btn btn-secondary" id="lhc-prev">Previous</button>
+        <span id="lhc-status" role="status"></span>
+        <button class="btn btn-secondary" id="lhc-next">Next</button></div>
+      </section>
+
       <div class="page-tab-panel is-active" data-panel="subscribers">
         <div class="card" style="overflow-x:auto;">
           <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -298,7 +323,7 @@
               <button class="btn btn-ghost btn-sm" onclick="openTestSendModal()">&#9993; Send Test</button>
             </div>
             <p style="font-size:0.9rem;color:var(--admin-text-muted);margin-bottom:2rem;">
-              This 5-step drip campaign is automatically sent to leaders after they complete the assessment.
+              This existing drip campaign applies to legacy assessment subscribers. Revised assessment subscribers are excluded until the follow-up copy is reviewed.
               Use <code>{{firstName}}</code> to inject their name automatically.
             </p>
 
@@ -367,6 +392,8 @@
 
       <!-- ── Assessment Editor tab ─────────────────────────────────────── -->
       <div class="page-tab-panel" data-panel="assessment-form">
+        <p>Leadership Center Assessment · Inactive. <a href="/leadership-center-assessment.html?preview=1" target="_blank">Preview archived questions</a>. Changes here do not affect The Leader’s Hidden Ceiling Assessment.</p>
+        <div class="guide-box" style="margin-bottom:16px"><strong>Legacy editor (nine-question version).</strong> The revised assessment uses versioned questions and rules in code for review. These settings are retained for reference and do not affect the revised assessment.</div>
         <div class="card" style="margin-bottom:12px;">
           <div style="margin-bottom:16px;">
             <div class="card-title" style="margin-bottom:0;">Intro Step</div>
@@ -387,7 +414,7 @@
         </div>
 
         <div class="save-bar">
-          <button class="btn btn-primary" onclick="saveAssessmentFormSettings()">Save Changes</button>
+          <button class="btn btn-primary" onclick="saveAssessmentFormSettings()" disabled>Legacy settings (read-only)</button>
           <span id="assessment-form-save-status" style="color:var(--admin-muted);font-size:0.875rem;"></span>
         </div>
       </div>
@@ -398,7 +425,7 @@
           <div class="card-title">Leadership Center Result Emails</div>
           <div class="guide-box" style="margin-bottom:20px;">
             <strong>About these emails</strong>
-            Each email is sent immediately after a subscriber completes the assessment, personalised to their result center.
+            Legacy templates only. The revised assessment sends a leadership focus summary from code. These settings are retained for reference and do not affect revised results.
             Use <code>{{firstName}}</code>, <code>{{scoreHeart}}</code>, <code>{{scoreHead}}</code>, <code>{{scoreAction}}</code>, and <code>{{calendlyUrl}}</code> as placeholders.
             The body accepts plain HTML. Leave blank to use the built-in default.
           </div>
@@ -416,7 +443,7 @@
           <div class="center-subtab-panel is-active" data-center-panel="heart">
             <div class="form-group" style="margin-bottom:20px;">
               <label for="hc_email_heart_subject">Subject Line</label>
-              <input type="text" id="hc_email_heart_subject" class="form-control" placeholder="Your Hidden Ceiling Assessment Result">
+              <input type="text" id="hc_email_heart_subject" class="form-control" placeholder="Your Leadership Center Assessment Result">
             </div>
             <div class="form-group">
               <div class="field-row">
@@ -441,7 +468,7 @@
           <div class="center-subtab-panel" data-center-panel="head">
             <div class="form-group" style="margin-bottom:20px;">
               <label for="hc_email_head_subject">Subject Line</label>
-              <input type="text" id="hc_email_head_subject" class="form-control" placeholder="Your Hidden Ceiling Assessment Result">
+              <input type="text" id="hc_email_head_subject" class="form-control" placeholder="Your Leadership Center Assessment Result">
             </div>
             <div class="form-group">
               <div class="field-row">
@@ -466,7 +493,7 @@
           <div class="center-subtab-panel" data-center-panel="action">
             <div class="form-group" style="margin-bottom:20px;">
               <label for="hc_email_action_subject">Subject Line</label>
-              <input type="text" id="hc_email_action_subject" class="form-control" placeholder="Your Hidden Ceiling Assessment Result">
+              <input type="text" id="hc_email_action_subject" class="form-control" placeholder="Your Leadership Center Assessment Result">
             </div>
             <div class="form-group">
               <div class="field-row">
@@ -491,7 +518,7 @@
           <div class="center-subtab-panel" data-center-panel="head_heart">
             <div class="form-group" style="margin-bottom:20px;">
               <label for="hc_email_head_heart_subject">Subject Line</label>
-              <input type="text" id="hc_email_head_heart_subject" class="form-control" placeholder="Your Hidden Ceiling Assessment Result">
+              <input type="text" id="hc_email_head_heart_subject" class="form-control" placeholder="Your Leadership Center Assessment Result">
             </div>
             <div class="form-group">
               <div class="field-row">
@@ -516,7 +543,7 @@
           <div class="center-subtab-panel" data-center-panel="head_action">
             <div class="form-group" style="margin-bottom:20px;">
               <label for="hc_email_head_action_subject">Subject Line</label>
-              <input type="text" id="hc_email_head_action_subject" class="form-control" placeholder="Your Hidden Ceiling Assessment Result">
+              <input type="text" id="hc_email_head_action_subject" class="form-control" placeholder="Your Leadership Center Assessment Result">
             </div>
             <div class="form-group">
               <div class="field-row">
@@ -541,7 +568,7 @@
           <div class="center-subtab-panel" data-center-panel="heart_action">
             <div class="form-group" style="margin-bottom:20px;">
               <label for="hc_email_heart_action_subject">Subject Line</label>
-              <input type="text" id="hc_email_heart_action_subject" class="form-control" placeholder="Your Hidden Ceiling Assessment Result">
+              <input type="text" id="hc_email_heart_action_subject" class="form-control" placeholder="Your Leadership Center Assessment Result">
             </div>
             <div class="form-group">
               <div class="field-row">
@@ -564,7 +591,7 @@
         </div>
 
         <div class="save-bar">
-          <button class="btn btn-primary" onclick="saveEmailSettings()">Save Email Settings</button>
+          <button class="btn btn-primary" onclick="saveEmailSettings()" disabled>Legacy settings (read-only)</button>
           <span id="email-save-status" style="color:var(--admin-muted);font-size:0.875rem;"></span>
         </div>
       </div>
@@ -574,9 +601,7 @@
           <div class="card-title">Leadership Center Result Pages</div>
           <div class="guide-box" style="margin-bottom:20px;">
             <strong>About these fields</strong>
-            These control what the visitor sees on the page immediately after completing the assessment —
-            the center label, title, summary, insight panels, and bullet points.
-            Leave any field blank to use the built-in default. Changes take effect on the next assessment submission.
+            Legacy templates only. The revised result page uses the nine focus choices and shared reflection prompts. Preview Archived Result shows illustrative revised responses.
           </div>
 
           <!-- Heart -->
@@ -607,7 +632,7 @@
             </div>
             <div style="text-align:right;margin-top:16px;">
               <button type="button" class="btn-preview-toggle" id="previewToggle_result_heart" onclick="toggleResultPreview('heart')">&#9654; Preview Result Page</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/Hidden-Ceiling.html?preview=heart', '_blank')" style="margin-left:8px;">Open Live Preview</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/leadership-center-assessment.html?preview=heart', '_blank')" style="margin-left:8px;">Preview Archived Result</button>
             </div>
             <div class="email-preview-panel" id="emailPreview_result_heart">
               <div class="email-preview-header">
@@ -647,7 +672,7 @@
             </div>
             <div style="text-align:right;margin-top:16px;">
               <button type="button" class="btn-preview-toggle" id="previewToggle_result_head" onclick="toggleResultPreview('head')">&#9654; Preview Result Page</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/Hidden-Ceiling.html?preview=head', '_blank')" style="margin-left:8px;">Open Live Preview</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/leadership-center-assessment.html?preview=head', '_blank')" style="margin-left:8px;">Preview Archived Result</button>
             </div>
             <div class="email-preview-panel" id="emailPreview_result_head">
               <div class="email-preview-header">
@@ -687,7 +712,7 @@
             </div>
             <div style="text-align:right;margin-top:16px;">
               <button type="button" class="btn-preview-toggle" id="previewToggle_result_action" onclick="toggleResultPreview('action')">&#9654; Preview Result Page</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/Hidden-Ceiling.html?preview=action', '_blank')" style="margin-left:8px;">Open Live Preview</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/leadership-center-assessment.html?preview=action', '_blank')" style="margin-left:8px;">Preview Archived Result</button>
             </div>
             <div class="email-preview-panel" id="emailPreview_result_action">
               <div class="email-preview-header">
@@ -727,7 +752,7 @@
             </div>
             <div style="text-align:right;margin-top:16px;">
               <button type="button" class="btn-preview-toggle" id="previewToggle_result_head_heart" onclick="toggleResultPreview('head_heart')">&#9654; Preview Result Page</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/results.html?center=head_heart&name=Preview&sh=3&sd=3&sa=1', '_blank')" style="margin-left:8px;">Open Live Preview</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/results.html?center=head_heart&name=Preview&sh=3&sd=3&sa=1', '_blank')" style="margin-left:8px;">Preview Archived Result</button>
             </div>
             <div class="email-preview-panel" id="emailPreview_result_head_heart">
               <div class="email-preview-header">
@@ -767,7 +792,7 @@
             </div>
             <div style="text-align:right;margin-top:16px;">
               <button type="button" class="btn-preview-toggle" id="previewToggle_result_head_action" onclick="toggleResultPreview('head_action')">&#9654; Preview Result Page</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/results.html?center=head_action&name=Preview&sh=3&sd=1&sa=3', '_blank')" style="margin-left:8px;">Open Live Preview</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/results.html?center=head_action&name=Preview&sh=3&sd=1&sa=3', '_blank')" style="margin-left:8px;">Preview Archived Result</button>
             </div>
             <div class="email-preview-panel" id="emailPreview_result_head_action">
               <div class="email-preview-header">
@@ -807,7 +832,7 @@
             </div>
             <div style="text-align:right;margin-top:16px;">
               <button type="button" class="btn-preview-toggle" id="previewToggle_result_heart_action" onclick="toggleResultPreview('heart_action')">&#9654; Preview Result Page</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/results.html?center=heart_action&name=Preview&sh=1&sd=3&sa=3', '_blank')" style="margin-left:8px;">Open Live Preview</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="window.open('/results.html?center=heart_action&name=Preview&sh=1&sd=3&sa=3', '_blank')" style="margin-left:8px;">Preview Archived Result</button>
             </div>
             <div class="email-preview-panel" id="emailPreview_result_heart_action">
               <div class="email-preview-header">
@@ -821,7 +846,7 @@
         </div>
 
         <div class="save-bar">
-          <button class="btn btn-primary" onclick="saveResultSettings()">Save Result Pages</button>
+          <button class="btn btn-primary" onclick="saveResultSettings()" disabled>Legacy settings (read-only)</button>
           <span id="result-save-status" style="color:var(--admin-muted);font-size:0.875rem;"></span>
         </div>
       </div>
@@ -1037,11 +1062,12 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/leader-assessments.js"></script>
   <script>
     requireAdminAuth();
 
     // ── Default HC email templates ───────────────────────────────────────────
-    const DEFAULT_SUBJECT = 'Your Hidden Ceiling Assessment Result';
+    const DEFAULT_SUBJECT = 'Your Leadership Center Assessment Result';
 
     const DEFAULT_HC_BODIES = {
       heart: `<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#1a1d1e;background:#fff;padding:40px 32px;border-radius:8px;line-height:1.7;">
@@ -1075,7 +1101,7 @@
   <p style="margin:0;color:#888;font-size:0.85rem;">ICF PCC &nbsp;·&nbsp; iEQ9 Accredited &nbsp;·&nbsp; iPEC Certified</p>
   <p style="margin:0.25em 0 0;color:#888;font-size:0.85rem;"><a href="https://www.journeycoach.co" style="color:#c7a96b;text-decoration:none;">journeycoach.co</a></p>
   <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Hidden Ceiling Assessment at journeycoach.co.</p>
+  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Leadership Center Assessment at journeycoach.co.</p>
 </div>`,
 
       head: `<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#1a1d1e;background:#fff;padding:40px 32px;border-radius:8px;line-height:1.7;">
@@ -1109,7 +1135,7 @@
   <p style="margin:0;color:#888;font-size:0.85rem;">ICF PCC &nbsp;·&nbsp; iEQ9 Accredited &nbsp;·&nbsp; iPEC Certified</p>
   <p style="margin:0.25em 0 0;color:#888;font-size:0.85rem;"><a href="https://www.journeycoach.co" style="color:#c7a96b;text-decoration:none;">journeycoach.co</a></p>
   <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Hidden Ceiling Assessment at journeycoach.co.</p>
+  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Leadership Center Assessment at journeycoach.co.</p>
 </div>`,
 
       action: `<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#1a1d1e;background:#fff;padding:40px 32px;border-radius:8px;line-height:1.7;">
@@ -1143,7 +1169,7 @@
   <p style="margin:0;color:#888;font-size:0.85rem;">ICF PCC &nbsp;·&nbsp; iEQ9 Accredited &nbsp;·&nbsp; iPEC Certified</p>
   <p style="margin:0.25em 0 0;color:#888;font-size:0.85rem;"><a href="https://www.journeycoach.co" style="color:#c7a96b;text-decoration:none;">journeycoach.co</a></p>
   <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Hidden Ceiling Assessment at journeycoach.co.</p>
+  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Leadership Center Assessment at journeycoach.co.</p>
 </div>`
     };
 
@@ -1178,7 +1204,7 @@
   <p style="margin:0;color:#888;font-size:0.85rem;">ICF PCC &nbsp;·&nbsp; iEQ9 Accredited &nbsp;·&nbsp; iPEC Certified</p>
   <p style="margin:0.25em 0 0;color:#888;font-size:0.85rem;"><a href="https://www.journeycoach.co" style="color:#c7a96b;text-decoration:none;">journeycoach.co</a></p>
   <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Hidden Ceiling Assessment at journeycoach.co.</p>
+  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Leadership Center Assessment at journeycoach.co.</p>
 </div>`;
     }
 
@@ -1231,7 +1257,7 @@
       intro: {
         eyebrow: 'Start Here',
         title: 'Tell me where to send your guide',
-        copy: 'You will see your result immediately on the page, and I will also email the matching Hidden Ceiling guide so you can revisit it later.',
+        copy: 'You will see your result immediately on the page, and I will also email the matching Leadership Center guide so you can revisit it later.',
       },
       questions: [
         {
@@ -1358,6 +1384,7 @@
       document.querySelectorAll('.page-tab-panel').forEach(panel => {
         panel.classList.toggle('is-active', panel.dataset.panel === tab);
       });
+      if (tab === 'leader-assessments') window.loadLeaderAssessments();
       if (tab === 'drip-campaigns'    && !campaignLoaded)      loadCampaign();
       if (tab === 'assessment-emails' && !emailSettingsLoaded)  loadEmailSettings();
       if (tab === 'assessment-form'   && !assessmentFormLoaded) loadAssessmentFormSettings();
@@ -1776,7 +1803,7 @@
           head_action: 'Head + Action Blend',
           heart_action: 'Heart + Action Blend',
         }[center];
-        const title   = g(`hc_result_${center}_title`)   || 'Your Hidden Ceiling Result';
+        const title   = g(`hc_result_${center}_title`)   || 'Your Leadership Center Assessment Result';
         const summary = g(`hc_result_${center}_summary`);
         const desc    = g(`hc_result_${center}_description`);
         const blind   = g(`hc_result_${center}_blindspot`);
@@ -2126,9 +2153,9 @@
   <h2 style="font-size:1.1rem;color:#c7a96b;margin-top:1.5rem;margin-bottom:0.25em;">5. The Identity Ceiling</h2>
   <p style="margin-top:0;">Your sense of self is closely tied to your role and title. When the role changes or a major transition looms, you find yourself without a stable internal foundation. Success begins to feel fragile.</p>
   <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p>These patterns show up differently depending on how you&#39;re wired. The Hidden Ceiling Assessment takes about 2 minutes and will identify which one is most active for you — with a personalized guide and specific next steps.</p>
+  <p>The Leader’s Hidden Ceiling Assessment explores where your attention goes first and what you may overlook. You’ll receive a personalized guide.</p>
   <p style="margin-top:2rem;">
-    <a href="https://www.journeycoach.co/Hidden-Ceiling.html" style="display:inline-block;background:#c7a96b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:4px;font-family:Inter,sans-serif;font-size:0.9rem;letter-spacing:0.04em;">Take the Free Assessment →</a>
+    <a href="https://www.journeycoach.co/leaders-hidden-ceiling.html" style="display:inline-block;background:#c7a96b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:4px;font-family:Inter,sans-serif;font-size:0.9rem;letter-spacing:0.04em;">Take the Free Assessment →</a>
   </p>
   <p style="margin-top:2.5rem;color:#555;">With respect,</p>
   <p style="margin:0;color:#1a1d1e;font-weight:bold;">John Paine</p>
@@ -2375,7 +2402,7 @@
           const identityPercent = identityTotal > 0 ? Math.round((identityScore / identityTotal) * 100) : null;
           const resultDetail = isIdentityCeiling
             ? `<span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.35rem;line-height:1.35;">${identityPercent == null ? 'Score not recorded' : `${identityPercent}% match · ${identityScore}/${identityTotal}`}</span>`
-            : `<span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.2rem;">H:${r.score_heart ?? '—'} &nbsp;Hd:${r.score_head ?? '—'} &nbsp;G:${r.score_action ?? '—'}</span>`;
+            : `<span style="font-size:0.75rem;color:var(--admin-text-muted);margin-top:0.2rem;">H:${r.score_heart ?? '—'} &nbsp;Hd:${r.score_head ?? '—'} &nbsp;A:${r.score_action ?? '—'} · ${r.assessment_version === 'hc-2' ? '9 focus choices (v2)' : 'legacy choices'}</span>`;
           resultCell = `<div style="display:inline-flex;flex-direction:column;align-items:flex-start;">
             <span style="display:inline-block;background:${color}22;color:${color};font-size:0.72rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:0.2rem 0.55rem;border-radius:999px;">${escHtml(label)}</span>
             ${resultDetail}
@@ -2673,7 +2700,7 @@
 
     // ── CSV Export ────────────────────────────────────────────────────────────
     function exportCSV() {
-      const cols = ['id','name','email','attribution_source','result_center','score_heart','score_head','score_action','drip_step','source','created_at','notes'];
+      const cols = ['id','name','email','attribution_source','result_center','score_heart','score_head','score_action','assessment_version','drip_step','source','created_at','notes'];
       const header = cols.join(',');
       const escape = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
       const csvRows = allRows.map(r => cols.map(c => escape(r[c])).join(','));

@@ -61,7 +61,7 @@ function verifySignature(rawBody, headers) {
 
 function buildPrepEmail(firstName, resultCenter) {
   const centerNote = resultCenter
-    ? `<p style="margin:0 0 1.2rem;">Based on your Hidden Ceiling assessment, you lead from the <strong style="color:#c7a96b;">${escapeHtml(resultCenter)}</strong> center. I'll use that as a starting point for our conversation.</p>`
+    ? `<p style="margin:0 0 1.2rem;">Your assessment result was <strong style="color:#c7a96b;">${escapeHtml(resultCenter === 'inconclusive' ? 'evenly distributed' : resultCenter.replace(/_/g, ' + '))}</strong>. We can use your responses as a starting point for our conversation.</p>`
     : '';
 
   return `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f5f1eb;font-family:Inter,sans-serif;">
@@ -132,6 +132,14 @@ export default async function handler(req, res) {
 
   try {
     await runMigrations();
+
+    // Attribute only tagged bookings to a specific attempt, even on retakes.
+    const ref = /^lhc-([a-f0-9-]{36})$/.exec(payload.tracking?.utm_content || '');
+    if (ref) {
+      await sql`UPDATE leader_assessments SET booked_at=COALESCE(booked_at,NOW())
+        WHERE id::text=${ref[1]} AND email=${email}`;
+      return res.status(200).json({ok:true});
+    }
 
     // Mark booked in both tables (no-op if already booked)
     const now = new Date().toISOString();

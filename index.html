@@ -86,10 +86,10 @@
             "@type": "Offer",
             "itemOffered": {
               "@type": "Service",
-              "name": "Leadership Center Assessment",
-              "description": "A free leadership assessment that identifies whether you lead from the Heart, Head, or Gut Center — and the specific blind spot most likely to limit your impact at the next level.",
+              "name": "Leader’s Hidden Ceiling Assessment",
+              "description": "Explore where your attention goes first and how a leadership strength could become a blind spot.",
               "provider": { "@type": "Person", "name": "John Paine" },
-              "url": "https://www.journeycoach.co/Hidden-Ceiling.html"
+              "url": "https://www.journeycoach.co/leaders-hidden-ceiling.html"
             }
           }
         ]
@@ -155,7 +155,7 @@
           "name": "How do we get started?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The first step is a conversation. Use the contact form on this page or take the free Leadership Center Assessment to get a sense of your leadership pattern before we talk. From there, we'll spend 20–30 minutes exploring whether there's a fit and what working together could look like."
+            "text": "The first step is a conversation. Use the contact form on this page or take the free Leader’s Hidden Ceiling Assessment to get a sense of your leadership pattern before we talk. From there, we'll spend 20–30 minutes exploring whether there's a fit and what working together could look like."
           }
         }
       ]
@@ -182,8 +182,8 @@
 </head>
 
 <body>
-    <!-- Floating Leadership Center CTA -->
-    <a href="/Hidden-Ceiling.html" id="hc-float-btn">Discover Your Leadership Center →</a>
+    <!-- Floating assessment CTA -->
+    <a href="/leaders-hidden-ceiling.html" id="hc-float-btn">Discover Your Hidden Leadership Ceiling</a>
     <style>
         #hc-float-btn {
             position: fixed;
@@ -218,7 +218,7 @@
         @media (max-width: 640px) {
             #hc-float-btn {
                 top: auto;
-                bottom: 24px;
+                bottom: 24px; width: min(94vw, 380px); box-sizing:border-box; justify-content:center; text-align:center;
                 right: 50%;
                 transform: translateX(50%);
                 font-size: 0.85rem;
@@ -270,7 +270,7 @@
                 <p class="reveal-text delay-100">Helping ambitious leaders break through
                     stagnation and discover their core motivations.</p>
                 <div class="hero-btns reveal-text delay-200">
-                    <a href="/#contact" class="btn-primary-outline" data-site-cta="smart">Let's Talk</a>
+                    <a href="/leaders-hidden-ceiling.html" class="btn-primary" style="white-space:normal;text-align:center;text-transform:none">Discover Your Hidden Leadership Ceiling</a>
                 </div>
             </div>
         </section>
@@ -654,7 +654,7 @@
                     </details>
                     <details>
                         <summary>How do we get started?</summary>
-                        <p>The first step is a conversation. Use the contact form below, or take the free Leadership Center Assessment before we talk. We will spend 20–30 minutes exploring whether there is a fit and what working together could look like.</p>
+                        <p>The first step is a conversation. Use the contact form below, or take the free Leader’s Hidden Ceiling Assessment before we talk. We will spend 20–30 minutes exploring whether there is a fit and what working together could look like.</p>
                     </details>
                 </div>
             </div>
@@ -968,7 +968,7 @@
 
     <script src="js/attribution.js?v=2" defer></script>
     <script src="js/site-styles.js?v=3" defer></script>
-    <script src="js/nav.js" defer></script>
+    <script src="js/nav.js?v=12" defer></script>
     <script src="js/visit-tracker.js?v=4" defer></script>
     <script src="js/main.js?v=7" defer></script>
     <script src="js/home-page.js?v=2" defer></script>

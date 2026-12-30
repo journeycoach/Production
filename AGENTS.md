@@ -70,7 +70,7 @@ All four should print PASS lines. If you change admin editor code, check that `t
 
 ## Other parts of the site
 
-- **Hidden Ceiling assessment:** `Hidden-Ceiling.html`, `js/hidden-ceiling.js`, scored in `api/contact.js`. The built-in questions in those two files must stay identical; a config signature check rejects mismatches.
+- **Leader’s Hidden Ceiling Assessment:** `leaders-hidden-ceiling.html`, `js/hidden-ceiling.js`, `js/hidden-ceiling-core.js`, `js/hidden-ceiling-presentation.js`, `results.html`, `js/results-page.js` and `api/contact.js`. The former URL redirects. The inactive Leadership Center page has a read-only preview. Individual attempts are recorded in leader_assessments, separate from subscriber campaigns. Run node tests/hidden-ceiling.mjs, node tests/hidden-ceiling-route.mjs and node tests/leader-admin.mjs.
 - **Admin console:** `admin/` (sign-in via `api/admin/auth.js`). Settings, posts, tools, testimonials, contacts.
 - **Daily cron:** `api/contact?action=cron_drip` (see `vercel.json`).
 - **Never commit secrets.** `.env*` files are ignored by git and Vercel.

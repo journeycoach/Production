@@ -17,7 +17,7 @@
             { label: 'Blog',                     url: '/blog.html',           visible: true },
             { label: 'Tools & Resources',        url: '/tools.html',          visible: true },
             { label: 'The Enneagram',            url: '/enneagram.html',      visible: true },
-            { label: 'Leadership Center Assessment',url: '/Hidden-Ceiling.html', visible: true }
+            { label: 'Leader’s Hidden Ceiling Assessment',url: '/leaders-hidden-ceiling.html', visible: true }
         ]
     };
 
@@ -113,7 +113,7 @@
         // Nav links (only visible ones)
         (config.nav_links || []).forEach(link => {
             if (!link.visible) return;
-            const listItem = createNavLink(link, currentPath);
+            const listItem = createNavLink(assessmentLink(link), currentPath);
             if (listItem) {
                 navList.appendChild(listItem);
             }
@@ -130,7 +130,7 @@
         const ctaState = window.__yjcCtaState;
         const cta = ctaState?.active
             ? { label: ctaState.active.label, url: ctaState.active.url, visible: true }
-            : config.cta_button;
+            : config.cta_button && assessmentLink(config.cta_button);
         if (cta && cta.visible) {
             const href = safeUrl(cta.url);
             if (href) {
@@ -148,11 +148,16 @@
         window.applySiteCtaTargets?.();
     }
 
+    function assessmentLink(link) {
+        if (!/(?:^|\/)(?:Hidden-Ceiling|leadership-center-assessment)\.html(?:[?#]|$)/i.test(link.url)) return link;
+        return {...link, label:'Leader’s Hidden Ceiling Assessment', url:link.url.replace(/(?:Hidden-Ceiling|leadership-center-assessment)\.html/i,'leaders-hidden-ceiling.html')};
+    }
+
     function renderFooter(config) {
         const footerNav = document.getElementById('footer-nav-links');
         if (!footerNav) return;
         const links = Array.isArray(config.footer_links) ? config.footer_links : [];
-        const visible = links.filter(l => l.visible !== false);
+        const visible = links.map(assessmentLink).filter(l => l.visible !== false);
         if (visible.length === 0) return;
         footerNav.textContent = '';
 

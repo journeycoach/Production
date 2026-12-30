@@ -1,8 +1,12 @@
+import { requireAuth } from './_auth.js';
 import crypto from 'crypto';
 import { sql } from './_db.js';
 import { Resend } from 'resend';
 import { Webhook } from 'svix';
 import { runMigrations } from './_migrate.js';
+import { VERSION, ASSESSMENT_FORM, configSignature, scoreAssessment } from '../js/hidden-ceiling-core.js';
+import { buildResultEmail } from '../js/hidden-ceiling-presentation.js';
+import { sealResult, openResult } from './_hidden-ceiling-result.js';
 
 const RATE_LIMIT_SALT = process.env.RATE_LIMIT_SALT || process.env.ADMIN_JWT_SECRET;
 const UNSUBSCRIBE_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -25,7 +29,7 @@ function signResult(center, sh, sd, sa) {
 }
 
 function verifyResult(center, sh, sd, sa, token) {
-  if (!token) return false;
+  if (!token || !process.env.ADMIN_JWT_SECRET) return false;
   const full = signResult(center, sh, sd, sa); // 64 chars
   // Accept new 64-char tokens, 32-char tokens, and legacy 16-char tokens already in circulation
   return token === full || token === full.slice(0, 32) || token === full.slice(0, 16);
@@ -61,12 +65,13 @@ async function getEmailSettings(keys) {
   }
 }
 
-// Built-in fallback. Keep in sync with ASSESSMENT_STEPS in js/hidden-ceiling.js.
+// Historical nine-question fallback retained for legacy admin reads only.
+// The current assessment uses ASSESSMENT_FORM from the shared versioned module.
 const DEFAULT_ASSESSMENT_FORM = {
   intro: {
     eyebrow: "Start Here",
     title: "Tell me where to send your guide",
-    copy: "You will see your result immediately on the page, and I will also email the matching Hidden Ceiling guide, so you can revisit it later.",
+    copy: "You will see your result immediately on the page, and I will also email the matching Leadership Center guide, so you can revisit it later.",
   },
   questions: [
     {
@@ -249,31 +254,6 @@ function isValidUnsubscribeToken(subscriberId, token) {
   }
 }
 
-function determineAssessmentCenter(scores) {
-  // Three-way tie → inconclusive, prompt retake
-  if (scores.head === scores.heart && scores.heart === scores.action) return 'inconclusive';
-
-  // Exact two-way tie (both greater than third) → blended
-  if (scores.head === scores.heart && scores.head > scores.action) return 'head_heart';
-  if (scores.head === scores.action && scores.head > scores.heart) return 'head_action';
-  if (scores.heart === scores.action && scores.heart > scores.head) return 'heart_action';
-
-  // Near-tie: top two differ by exactly 1 AND third is at least 2 below second → blended
-  const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
-  const [first, second, third] = sorted;
-  if (first[1] - second[1] === 1 && second[1] - third[1] >= 2) {
-    const pair = [first[0], second[0]].sort().join('_');
-    const BLEND_MAP = {
-      'head_heart':   'head_heart',
-      'action_head':  'head_action',
-      'action_heart': 'heart_action',
-    };
-    if (BLEND_MAP[pair]) return BLEND_MAP[pair];
-  }
-
-  return first[0];
-}
-
 // Helper: append unsubscribe footer to drip email HTML
 function withUnsubscribeFooter(html, subscriberId) {
   const token = unsubscribeToken(subscriberId);
@@ -281,7 +261,7 @@ function withUnsubscribeFooter(html, subscriberId) {
   const footer = `
 <div style="text-align:center;padding:24px 0 0;margin-top:24px;border-top:1px solid #eee;">
   <p style="color:#bbb;font-size:0.75rem;margin:0;line-height:1.8;">
-    You're receiving this because you completed the Hidden Ceiling Assessment at journeycoach.co.<br>
+    You're receiving this because you completed the Leadership Center Assessment at journeycoach.co.<br>
     <a href="${url}" style="color:#bbb;text-decoration:underline;">Unsubscribe</a>
   </p>
 </div>`;
@@ -458,10 +438,12 @@ async function handleSubscribe(req, res) {
 
 async function handleHiddenCeiling(req, res) {
   const { name, email, company, answers, attribution, preview, 'cf-turnstile-response': turnstileToken } = req.body || {};
-  const source = cleanText(req.body?.source || 'hidden-ceiling', 120);
+  const source = cleanText(req.body?.source || 'leaders-hidden-ceiling', 120);
   const attr = normalizeAttribution(attribution);
+  const isV2 = req.body?.assessment_version === VERSION;
 
   if (preview && RESULT_CENTER_KEYS.includes(preview)) {
+      if (!requireAuth(req,res)) return;
       const center = preview;
       const result = { center };
       const scores = { heart: 0, head: 0, action: 0 };
@@ -492,14 +474,19 @@ async function handleHiddenCeiling(req, res) {
     return res.status(200).json({ ok: true, result: { center: 'heart' }, scores: { heart: 0, head: 0, action: 0 }, emailSent: false });
   }
 
+  if (!isV2 || req.body.config_sig !== configSignature()) {
+    return res.status(409).json({ error: 'The assessment has changed. Please refresh and start again.', code: 'config_mismatch' });
+  }
+  const result = scoreAssessment(answers);
+  if (!result) return res.status(400).json({ error: 'All questions must have a valid response before scoring.' });
   const captchaOk = await verifyCaptcha(turnstileToken);
   if (!captchaOk) {
     return res.status(400).json({ error: 'CAPTCHA verification failed. Please try again.' });
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!name?.trim()) return res.status(400).json({ error: 'Please enter your name.' });
-  if (!email || !emailRegex.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
+  if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ error: 'Please enter your name.' });
+  if (typeof email !== 'string' || !emailRegex.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
   if (!answers || typeof answers !== 'object') return res.status(400).json({ error: 'Assessment answers are required.' });
 
   const limit = await enforceSubmissionRateLimit(req, 'hidden_ceiling', email, {
@@ -510,176 +497,67 @@ async function handleHiddenCeiling(req, res) {
     return res.status(429).json({ error: limit.error });
   }
 
-  const assessmentForm = await getAssessmentFormConfig();
-  // Guard against scoring answers given to a different version of the
-  // questions (stale built-in fallback, or questions edited mid-session).
-  // Option indexes only mean something against the exact options shown.
-  const submittedSig = typeof req.body?.config_sig === 'string' ? req.body.config_sig : null;
-  if (submittedSig !== null) {
-    const serverSig = assessmentForm.questions
-      .map(q => q.id + ':' + q.options.map(o => o.text).join('|'))
-      .join(';');
-    if (submittedSig !== serverSig) {
-      return res.status(409).json({
-        error: 'The assessment questions were just updated. Please refresh the page and take it again so your result is accurate.',
-        code: 'config_mismatch',
-      });
-    }
-  }
+  const scores = result.scores;
+  const center = result.center;
+  const v2Token = sealResult(result, process.env.ADMIN_JWT_SECRET);
 
-  const scoreMap = Object.fromEntries(
-    assessmentForm.questions.map(question => [
-      question.id,
-      question.options.map(option => option.center),
-    ])
-  );
-
-  // Require every question to have a valid answer before scoring.
-  const missingQuestions = assessmentForm.questions.filter(q => {
-    const idx = answers[q.id];
-    return idx === null || idx === undefined || !q.options[idx];
+  const attempt = crypto.randomUUID();
+  const responses = ASSESSMENT_FORM.questions.map(q => {
+    const { most, least } = answers[q.id];
+    const middle = [0,1,2].find(i => i !== most && i !== least);
+    return { question:q.title, most:q.options[most], middle:q.options[middle], least:q.options[least] };
   });
-  if (missingQuestions.length > 0) {
-    return res.status(400).json({ error: 'All questions must be answered before your result can be scored.' });
-  }
-
-  const scores = { heart: 0, head: 0, action: 0 };
-  for (const [qId, centers] of Object.entries(scoreMap)) {
-    const idx = answers[qId];
-    if (idx !== null && idx !== undefined && centers[idx]) {
-      scores[centers[idx]]++;
-    }
-  }
-
-  const center = determineAssessmentCenter(scores);
-  const result = { center };
-
-  // Save to subscribers with assessment result (best-effort)
+  const { raw, ...traffic } = attr;
   try {
     await runMigrations();
     await sql`
-      INSERT INTO subscribers (
-        email, name, source, result_center, score_heart, score_head, score_action,
-        attribution_source, first_attribution_source, landing_page, referrer,
-        utm_source, utm_medium, utm_campaign, utm_term, utm_content, attribution
-      )
-      VALUES (
-        ${email.toLowerCase().trim()}, ${name.trim() || null}, ${source || 'hidden-ceiling'},
-        ${center}, ${scores.heart}, ${scores.head}, ${scores.action},
-        ${attr.source}, ${attr.firstSource}, ${attr.landingPage}, ${attr.referrer},
-        ${attr.utmSource}, ${attr.utmMedium}, ${attr.utmCampaign}, ${attr.utmTerm}, ${attr.utmContent},
-        ${JSON.stringify(attr.raw)}::jsonb
-      )
-      ON CONFLICT (email) DO UPDATE SET
-        source_history = CASE
-          WHEN subscribers.source IS DISTINCT FROM EXCLUDED.source
-          THEN COALESCE(subscribers.source_history, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('source', subscribers.source, 'at', NOW()))
-          ELSE COALESCE(subscribers.source_history, '[]'::jsonb)
-        END,
-        name          = COALESCE(EXCLUDED.name, subscribers.name),
-        source        = EXCLUDED.source,
-        result_center = EXCLUDED.result_center,
-        score_heart   = EXCLUDED.score_heart,
-        score_head    = EXCLUDED.score_head,
-        score_action  = EXCLUDED.score_action,
-        attribution_source = COALESCE(EXCLUDED.attribution_source, subscribers.attribution_source),
-        first_attribution_source = COALESCE(subscribers.first_attribution_source, EXCLUDED.first_attribution_source),
-        landing_page = COALESCE(subscribers.landing_page, EXCLUDED.landing_page),
-        referrer = COALESCE(subscribers.referrer, EXCLUDED.referrer),
-        utm_source = COALESCE(EXCLUDED.utm_source, subscribers.utm_source),
-        utm_medium = COALESCE(EXCLUDED.utm_medium, subscribers.utm_medium),
-        utm_campaign = COALESCE(EXCLUDED.utm_campaign, subscribers.utm_campaign),
-        utm_term = COALESCE(EXCLUDED.utm_term, subscribers.utm_term),
-        utm_content = COALESCE(EXCLUDED.utm_content, subscribers.utm_content),
-        attribution = COALESCE(EXCLUDED.attribution, subscribers.attribution)
-    `;
-  } catch (dbErr) {
-    console.error('hidden ceiling subscriber save error:', dbErr);
+      INSERT INTO leader_assessments (id,name,email,result_center,result,responses,source,attribution)
+      VALUES (${attempt},${name.trim()},${normalizeEmail(email)},${center},${JSON.stringify(result)}::jsonb,
+              ${JSON.stringify(responses)}::jsonb,${source},${JSON.stringify(traffic)}::jsonb)`;
+  } catch (err) {
+    console.error('Assessment storage unavailable', err.code);
+    return res.status(503).json({error:'We could not save your assessment. Please try again.'});
   }
 
-  // Send personalised result email (best-effort).
-  // Inconclusive results (3-3-3 tie) have no guide to send. Skip entirely —
-  // buildHiddenCeilingEmail has no inconclusive template and falls back to
-  // Heart Center content, which would directly contradict the page the user
-  // lands on. The user is already directed to retake or book a call instead.
+  // Send the same focus reflection as the results page.
+  // Legacy database templates cannot override the versioned interpretation.
   let emailSent = false;
   let emailError = null;
-  if (center !== 'inconclusive') {
-    try {
-      const resendKey = process.env.RESEND_API_KEY;
-      if (!resendKey) {
-        emailError = 'Results email could not be delivered automatically.';
-      } else {
-        const firstName = escapeHtml(name.trim().split(' ')[0] || 'there');
-
-        // Load DB-overridden email template (if set in Admin → Subscribers → Assessment Emails)
-        const dbKeys = [`hc_email_${center}_subject`, `hc_email_${center}_body`];
-        const es = await getEmailSettings(dbKeys);
-        const dbBody = es[`hc_email_${center}_body`];
-        const dbSubject = es[`hc_email_${center}_subject`];
-
-        let subject, html;
-        if (dbBody) {
-          // Use the admin-edited template; interpolate all supported placeholders
-          const calendlyUrl = process.env.CALENDLY_URL || '#';
-          subject = dbSubject || 'Your Hidden Ceiling Assessment Result';
-          html = dbBody;
-          html = interpolateEmail(html, 'firstName',    firstName);
-          html = interpolateEmail(html, 'scoreHeart',   String(scores.heart));
-          html = interpolateEmail(html, 'scoreHead',    String(scores.head));
-          html = interpolateEmail(html, 'scoreAction',  String(scores.action));
-          html = interpolateEmail(html, 'calendlyUrl',  calendlyUrl);
-          subject = interpolateEmail(subject, 'firstName', firstName);
-        } else {
-          // Fall back to the hardcoded template
-          subject = 'Your Hidden Ceiling Assessment Result';
-          html = buildHiddenCeilingEmail(firstName, center, scores);
-        }
-
-        const resend = new Resend(resendKey);
-        await resend.emails.send({
-          from: 'John Paine | Your Journey Coach <hello@journeycoach.co>',
-          to: email,
-          subject,
-          html,
-        });
-        emailSent = true;
-      }
-    } catch (emailErr) {
-      emailError = 'Results email could not be delivered automatically.';
-      console.error('Hidden ceiling email failed:', emailErr.message);
-    }
+  let messageId = null;
+  try {
+    const resendKey = process.env.RESEND_API_KEY;
+    if (!resendKey) throw new Error('Email service unavailable');
+    const firstName = name.trim().split(' ')[0] || 'there';
+    const resend = new Resend(resendKey);
+    const call = new URL(process.env.CALENDLY_URL || 'https://calendly.com/johnpaine/alignment-call');
+    call.searchParams.set('utm_content', 'lhc-' + attempt);
+    call.searchParams.set('utm_medium', 'results_email');
+    const sendResult = await resend.emails.send({
+      from: 'John Paine | Your Journey Coach <hello@journeycoach.co>',
+      to: email,
+      subject: 'Your leadership focus and Hidden Ceiling reflection',
+      html: buildResultEmail(firstName, result, call.href),
+    });
+    messageId = sendResult?.data?.id || null;
+    if (sendResult?.error) throw new Error(sendResult.error.message || 'Email could not be delivered');
+    emailSent = true;
+  } catch (emailErr) {
+    emailError = 'Results email could not be delivered automatically.';
+    console.error('Hidden ceiling email failed:', emailErr.message);
   }
-
-  // Load result page content overrides (if saved in Admin → Result Pages)
-  const resultFields = ['label', 'title', 'summary', 'description', 'blindspot', 'step1', 'step2', 'step3'];
-  const rcKeys = resultFields.map(f => `hc_result_${center}_${f}`);
-  const rcRaw  = await getEmailSettings(rcKeys);
-  const resultContent = {
-    centerLabel: rcRaw[`hc_result_${center}_label`]       || null,
-    title:       rcRaw[`hc_result_${center}_title`]        || null,
-    summary:     rcRaw[`hc_result_${center}_summary`]      || null,
-    description: rcRaw[`hc_result_${center}_description`]  || null,
-    blindspot:   rcRaw[`hc_result_${center}_blindspot`]    || null,
-    nextSteps:   [
-      rcRaw[`hc_result_${center}_step1`] || null,
-      rcRaw[`hc_result_${center}_step2`] || null,
-      rcRaw[`hc_result_${center}_step3`] || null,
-    ].filter(Boolean),
-  };
-  const hasResultOverride = Object.values(rcRaw).some(v => v);
-
-  const resultToken = signResult(center, scores.heart, scores.head, scores.action);
+  try {
+    await sql`UPDATE leader_assessments SET message_id=${messageId}, email_status=${emailSent ? 'sent' : 'failed'},
+      email_status_at=NOW() WHERE id=${attempt}`;
+  } catch (err) { console.error('Could not record assessment email status', err.code); }
   const clickExpires = Date.now() + 24 * 60 * 60 * 1000;
   const clickToken = process.env.ADMIN_JWT_SECRET
-    ? `${clickExpires}.${signBookingClick(normalizeEmail(email), clickExpires)}`
-    : null;
-  return res.status(200).json({ ok: true, result, scores, resultToken, clickToken, emailSent, emailError, calendly_url: process.env.CALENDLY_URL || null, result_content: hasResultOverride ? resultContent : null });
+    ? `${attempt}.${clickExpires}.${signBookingClick(normalizeEmail(email), clickExpires, attempt)}` : null;
+  return res.status(200).json({ ok: true, result, scores, resultToken: v2Token, clickToken, emailSent, emailError, calendly_url: process.env.CALENDLY_URL || null });
 }
 
-function signBookingClick(email, expires) {
+function signBookingClick(email, expires, attempt) {
   return crypto.createHmac('sha256', process.env.ADMIN_JWT_SECRET)
-    .update(JSON.stringify(['booking-click', email, expires]))
+    .update(JSON.stringify(['booking-click', email, expires, attempt]))
     .digest('hex');
 }
 
@@ -715,6 +593,7 @@ async function handleCronDrip(req, res) {
       SELECT id, name, email, drip_step, last_email_sent_at
       FROM subscribers
       WHERE result_center IS NOT NULL
+        AND COALESCE(assessment_version, 'legacy') <> 'hc-2'
         AND drip_step < ${maxStep}
         AND (is_unsubscribed IS NULL OR is_unsubscribed = FALSE)
     `;
@@ -871,6 +750,16 @@ export default async function handler(req, res) {
       const isTerminal = terminal.includes(status);
 
       try {
+        if (data.email_id) {
+          await runMigrations();
+          const callClick = status === 'clicked' && String(data.click?.link || '').includes('utm_content=lhc-');
+          const rows = await sql`UPDATE leader_assessments SET
+            email_status = CASE WHEN email_status IN ('bounced','complained') OR email_status_at > ${occurredAt} THEN email_status ELSE ${status} END,
+            email_status_at = GREATEST(email_status_at,${occurredAt}),
+            clicked_at = CASE WHEN ${callClick} THEN COALESCE(clicked_at,${occurredAt}) ELSE clicked_at END
+            WHERE message_id=${data.email_id} RETURNING id`;
+          if (rows.length) return res.status(200).json({ok:true});
+        }
         await sql`
           UPDATE subscribers SET email_status=${status}, email_status_at=${occurredAt}
           WHERE LOWER(email)=LOWER(${to})
@@ -887,6 +776,12 @@ export default async function handler(req, res) {
         return res.status(500).json({ error: 'db error' });
       }
     }
+    if (req.method === 'GET' && req.query?.action === 'leadership-center-preview') {
+      if (!requireAuth(req, res)) return;
+      setNoStoreHeaders(res);
+      const form = await getAssessmentFormConfig();
+      return res.status(200).json({...form, results:getResultMetaConfig()});
+    }
     // Public config endpoint — exposes safe public values (no secrets).
     // calendly_url is intentionally excluded here; it is only returned in
     // the authenticated assessment POST response so bots cannot scrape it.
@@ -894,8 +789,15 @@ export default async function handler(req, res) {
       setNoStoreHeaders(res);
       return res.status(200).json({
         assessment_form: await getAssessmentFormConfig(),
+        assessment_form_v2: ASSESSMENT_FORM,
         result_meta: getResultMetaConfig()
       });
+    }
+
+    if (req.method === 'GET' && req.query?.action === 'verify_result_v2') {
+      setNoStoreHeaders(res);
+      const result = openResult(req.query.token, process.env.ADMIN_JWT_SECRET);
+      return res.status(200).json({ valid: !!result, result, calendly_url: result ? (process.env.CALENDLY_URL || null) : null });
     }
 
     // Verify a result token to confirm URL was server-generated
@@ -925,15 +827,15 @@ export default async function handler(req, res) {
     if (action === 'track_click') {
       const trackEmail = normalizeEmail(req.body.email);
       const match = typeof req.body.clickToken === 'string'
-        && /^(\d{13})\.([a-f0-9]{64})$/.exec(req.body.clickToken);
-      if (!trackEmail || !match || Number(match[1]) <= Date.now() || !process.env.ADMIN_JWT_SECRET
-          || !crypto.timingSafeEqual(Buffer.from(match[2], 'hex'), Buffer.from(signBookingClick(trackEmail, Number(match[1])), 'hex'))) {
+        && /^([a-f0-9-]{36})\.(\d{13})\.([a-f0-9]{64})$/.exec(req.body.clickToken);
+      if (!trackEmail || !match || Number(match[2]) <= Date.now() || !process.env.ADMIN_JWT_SECRET
+          || !crypto.timingSafeEqual(Buffer.from(match[3], 'hex'), Buffer.from(signBookingClick(trackEmail, Number(match[2]), match[1]), 'hex'))) {
         return res.status(401).json({ error: 'Invalid tracking token' });
       }
       try {
         await runMigrations();
-        await sql`UPDATE subscribers SET assessment_call_clicked_at = NOW()
-          WHERE email = ${trackEmail} AND assessment_call_clicked_at IS NULL`;
+        await sql`UPDATE leader_assessments SET clicked_at = NOW()
+          WHERE id=${match[1]} AND email = ${trackEmail} AND clicked_at IS NULL`;
       } catch (e) {
         console.error('track_click error:', e);
         return res.status(503).json({ error: 'Tracking temporarily unavailable' });
@@ -1195,47 +1097,6 @@ export function getResultMetaConfig() {
   };
 }
 
-function buildHiddenCeilingEmail(firstName, center, scores) {
-  const esc = escapeHtml;
-  const meta = getResultMetaConfig();
-  const m = meta[center] || meta.heart;
-  const stepsHtml = m.nextSteps.map(s => `<li style="margin-bottom:0.5em;">${esc(s)}</li>`).join('');
-
-  // Make guideUrl absolute for email
-  const guideUrl = m.guideUrl.startsWith('/') ? `https://www.journeycoach.co${m.guideUrl}` : m.guideUrl;
-
-  return `
-<div style="font-family:Georgia,serif;max-width:600px;margin:0 auto;color:#1a1d1e;background:#fff;padding:40px 32px;border-radius:8px;line-height:1.7;">
-  <p style="color:#888;font-size:0.8rem;letter-spacing:0.12em;text-transform:uppercase;margin-top:0;">Your Journey Coach</p>
-  <p style="display:inline-block;background:#f5ead8;color:#c7a96b;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.3em 0.8em;border-radius:100px;font-family:Inter,sans-serif;margin-bottom:1rem;">${esc(m.centerLabel)}</p>
-  <h1 style="font-family:Georgia,serif;font-size:1.5rem;color:#1a1d1e;margin-bottom:0.5em;line-height:1.3;">${esc(m.title)}</h1>
-  <p>Hi ${esc(firstName)},</p>
-  <p>${esc(m.summary)}</p>
-  <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <h2 style="font-size:1rem;color:#c7a96b;margin-bottom:0.25em;">What this says about you</h2>
-  <p style="margin-top:0;">${esc(m.description)}</p>
-  <h2 style="font-size:1rem;color:#c7a96b;margin-top:1.5rem;margin-bottom:0.25em;">Watch for this pattern</h2>
-  <p style="margin-top:0;">${esc(m.blindspot)}</p>
-  <h2 style="font-size:1rem;color:#c7a96b;margin-top:1.5rem;margin-bottom:0.25em;">Start here this week</h2>
-  <ul style="margin-top:0;padding-left:1.25em;color:#333;">${stepsHtml}</ul>
-  <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p style="color:#888;font-size:0.85rem;">Your scores &nbsp;—&nbsp; Heart: ${scores.heart} &nbsp;·&nbsp; Head: ${scores.head} &nbsp;·&nbsp; Action: ${scores.action}</p>
-  <p style="margin-top:1.5rem;">
-    <a href="${guideUrl}" style="display:inline-block;background:#c7a96b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:4px;font-family:Inter,sans-serif;font-size:0.9rem;letter-spacing:0.04em;">${esc(m.guideLabel)} ↓</a>
-  </p>
-  <p>If you would like to explore what your results mean in the context of your specific situation, I would be glad to have a conversation.</p>
-  <p style="margin-top:1rem;">
-    <a href="${process.env.CALENDLY_URL || '#'}" style="display:inline-block;background:transparent;color:#c7a96b;text-decoration:none;padding:12px 28px;border-radius:4px;border:1px solid #c7a96b;font-family:Inter,sans-serif;font-size:0.9rem;letter-spacing:0.04em;">Book an Alignment Call →</a>
-  </p>
-  <p style="margin-top:2.5rem;color:#555;">With respect,</p>
-  <p style="margin:0;color:#1a1d1e;font-weight:bold;">John Paine</p>
-  <p style="margin:0;color:#888;font-size:0.85rem;">ICF PCC &nbsp;·&nbsp; iEQ9 Accredited &nbsp;·&nbsp; iPEC Certified</p>
-  <p style="margin:0.25em 0 0;color:#888;font-size:0.85rem;"><a href="https://www.journeycoach.co" style="color:#c7a96b;text-decoration:none;">journeycoach.co</a></p>
-  <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
-  <p style="color:#bbb;font-size:0.75rem;margin:0;">You received this because you completed the Hidden Ceiling Assessment at journeycoach.co.</p>
-</div>`;
-}
-
 function buildGuideEmail(firstName) {
   const esc = escapeHtml;
   return `
@@ -1259,9 +1120,9 @@ function buildGuideEmail(firstName) {
   <p style="margin-top:0;">Your sense of self is closely tied to your role and title. When the role changes or a major transition looms, you find yourself without a stable internal foundation. Success begins to feel fragile.</p>
   <hr style="border:none;border-top:1px solid #eee;margin:2rem 0;">
   <p>Your assessment results point toward one of these patterns. Awareness is the first real step — you cannot shift a pattern you cannot see.</p>
-  <p>These patterns show up differently depending on how you're wired. The Hidden Ceiling Assessment takes about 2 minutes and will identify which one is most active for you — with a personalized guide and specific next steps.</p>
+  <p>The Leader’s Hidden Ceiling Assessment explores where your attention goes first and what you may overlook. You’ll receive a personalized guide.</p>
   <p style="margin-top:2rem;">
-    <a href="https://www.journeycoach.co/Hidden-Ceiling.html" style="display:inline-block;background:#c7a96b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:4px;font-family:Inter,sans-serif;font-size:0.9rem;letter-spacing:0.04em;">Take the Free Assessment →</a>
+    <a href="https://www.journeycoach.co/leaders-hidden-ceiling.html" style="display:inline-block;background:#c7a96b;color:#fff;text-decoration:none;padding:12px 28px;border-radius:4px;font-family:Inter,sans-serif;font-size:0.9rem;letter-spacing:0.04em;">Take the Free Assessment →</a>
   </p>
   <p style="margin-top:2.5rem;color:#555;">With respect,</p>
   <p style="margin:0;color:#1a1d1e;font-weight:bold;">John Paine</p>
