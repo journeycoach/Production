@@ -80,7 +80,7 @@ export function resultView(result) {
 
 export function sectionsHtml(view) {
   const e = escapeHtml;
-  const ranking = view.ranks ? `<section class="results-card"><h2 class="results-card-label">How you ranked the responses</h2>
+  const ranking = view.ranks ? `<section class="results-card"><h2 class="results-card-label">How you ranked your responses</h2>
     <p>Your focus reflects your Most selections. The remaining response in each situation falls in the middle.</p>
     <table style="width:100%;text-align:center;margin:1em 0;font-size:0.9em">
     <thead><tr><th scope="col">Focus</th><th scope="col">Most</th><th scope="col">Middle</th><th scope="col">Least</th></tr></thead>
@@ -106,50 +106,61 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
       </td></tr>
     </table>`;
   const rankings = v.ranks ? `
-    <h2 style="${heading}">How you ranked the responses</h2>
-    <p style="margin:0">Your focus reflects your Most selections. The remaining response in each situation falls in the middle.</p>
-    <table width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border-collapse:collapse;text-align:center;font:15px/1.4 Arial,sans-serif;color:#203e36">
+    <h2 style="margin:0;${label};color:#845f2c">How you ranked your responses</h2>
+    <table aria-label="Most natural responses. ${e(v.focus.counts)}" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border-collapse:collapse;text-align:center;font:15px/1.4 Arial,sans-serif;color:#203e36">
       <thead><tr bgcolor="#20483f" style="color:#ffffff">${['Focus','Most','Middle','Least'].map(t=>`<th scope="col" style="padding:10px 3px">${t}</th>`).join('')}</tr></thead>
       <tbody>${v.ranks.map(([title,...values],i)=>`<tr bgcolor="${i%2?'#f6f4ee':'#fcfbf8'}">
         <th scope="row" style="padding:10px 3px">${e(title)}</th>
         ${values.map((n,j)=>`<td style="padding:10px 3px;${j===0?'background:#e1eee6;font-weight:bold;font-size:18px':''}">${n}</td>`).join('')}</tr>`).join('')}</tbody>
     </table>
-    <p style="margin:0;color:#53605a;font-size:15px">Least means less natural among these options. Think of a recent decision. What might you have seen if you had started with a perspective you ranked last?</p>` : '';
+    <p style="margin:0;color:#54675f;font-size:14px">Your focus reflects the responses you chose as most natural in each of the nine situations.</p>` : '';
   const [prompt,question] = v.sections[3];
   const guide = v.guides[0];
+  const icons = ['focus','overlook','ceiling'];
+  const table = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Your leadership focus</title></head><body style="margin:0;background:#f4f1ea">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f4f1ea"><tr><td align="center" style="padding:20px 8px">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:620px;text-align:left">
-    <tr><td bgcolor="#163d36" style="padding:28px 6% 32px;border-top:5px solid #c5a065">
-      <p style="margin:0 0 25px;${label};color:#ebca92">Your Journey Coach</p>
-      <h1 style="margin:0 0 6px;font:normal 22px/1.3 ${serif};color:#e1ede7">Your leadership focus</h1>
-      <p style="margin:0;font:bold 36px/1.15 ${serif};color:#ffffff">${e(focus)}</p>
-      <p style="margin:8px 0 0;font:italic 20px/1.35 ${serif};color:#ebca92">${e(subtitle)}</p>
+  <title>Your leadership focus</title></head><body style="margin:0;background:#ecebe6">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all">See where your attention goes and choose one shift to try this week.</div>
+  <table ${table} bgcolor="#ecebe6"><tr><td align="center">
+  <!--[if mso]><table role="presentation" width="620"><tr><td><![endif]-->
+  <table ${table} bgcolor="#fdfbf7" style="max-width:620px;text-align:left">
+    <tr><td bgcolor="#143c35" style="padding:15px 6%;font:bold 21px ${serif};color:white">
+      <img src="https://www.journeycoach.co/assets/images/logo.png" width="39" height="39" alt="" style="vertical-align:middle"> Your Journey Coach
     </td></tr>
-    <tr><td style="padding:26px 6%;${body}">
-      <p style="margin:0 0 10px">Hi ${e(name)},</p>
-      <p style="margin:0 0 12px">${e(v.focus.detail)}</p>
-      <p style="margin:0 0 14px;color:#19453e;font-size:15px;font-weight:bold">${e(v.focus.counts)}</p>
-      <p style="margin:0;color:#53605a;font-size:15px">${e(v.limitation)}</p>
-      ${v.sections.slice(0,3).map(([title,copy])=>`
-        <h2 style="${heading};margin-top:24px">${e(title)}</h2>
-        <p style="margin:0">${e(copy)}</p>`).join('')}
+    <tr><td bgcolor="#f6efe1" style="padding:24px 6%;border-bottom:1px solid #e7dcc9;${body}">
+      <p style="margin:0 0 15px;${label};color:#845f2c">The Leader’s Hidden Ceiling Assessment</p>
+      <p style="margin:0;overflow-wrap:anywhere">${e(name)}, your leadership focus is</p>
+      <h1 style="margin:8px 0;font:bold 36px/1.15 ${serif};color:#143c35">${e(focus)}</h1>
+      <p style="margin:0 0 15px;font:italic 22px/1.35 ${serif};color:#406056">${e(subtitle)}</p>
+      <p style="margin:0">${e(v.focus.detail)}</p>
+      ${button('https://www.journeycoach.co'+guide.url,'Download your guide (PDF) ↓','#1b5146','#ffffff')}
     </td></tr>
-    <tr><td bgcolor="#faf3e5" style="padding:24px 6%;border-left:5px solid #c5a065">
-      <p style="margin:0 0 10px;${label};color:#795526">${e(prompt)}</p>
-      <p style="margin:0;font:italic 21px/1.45 ${serif};color:#173c34">${e(question)}</p>
+    <tr><td style="padding:24px 6%;${body}">
+      ${rankings}
+      ${v.sections.slice(0,3).map(([title,copy],i)=>`
+        <table ${table} style="margin-top:14px"><tr><td bgcolor="#ffffff" style="padding:16px;border:1px solid #e8dfd3;border-radius:10px;${body}">
+          <table ${table}><tr>
+            <td width="37"><img src="https://www.journeycoach.co/assets/images/hc-email-${icons[i]}.png" width="27" height="27" alt="" style="display:block"></td>
+            <td><h2 style="margin:0;font:bold 18px/1.3 Arial,sans-serif;color:#143c35">${e(title)}</h2></td>
+          </tr></table>
+          <p style="margin:8px 0 0">${e(copy)}</p>
+        </td></tr></table>`).join('')}
+      <p style="margin:12px 0 20px;color:#54675f;font-size:14px">${e(v.limitation)}</p>
+      <table ${table}><tr><td bgcolor="#f6efe1" style="padding:18px;border-left:4px solid #be9555">
+        <h2 style="margin:0 0 10px;${label};color:#845f2c">${e(prompt)}</h2>
+        <p style="margin:0;font:italic 22px/1.35 ${serif};color:#143c35">${e(question)}</p>
+      </td></tr></table>
+      <p style="margin:14px 0 0">${e(v.next)}</p>
     </td></tr>
-    <tr><td style="padding:26px 6%;${body}">
-      <p style="margin:0">${e(v.next)}</p>
-      ${button('https://www.journeycoach.co'+guide.url,guide.label+' (PDF)','#20483f','#ffffff')}
+    ${calendlyUrl ? `<tr><td bgcolor="#143c35" style="padding:24px 6%;${body};color:#ffffff">
+      <h2 style="${heading};color:white;font-size:25px">Explore your next step</h2>
+      <p style="margin:0">In a 20-minute alignment call, we can talk through a recent leadership decision and what your responses might help you notice.</p>
+      ${button(calendlyUrl,'Schedule an Alignment Call →','#d5ad6e','#143c35')}
+    </td></tr>` : ''}
+    <tr><td style="padding:24px 6%;${body}">With respect,<br>
+      <strong style="font:bold 20px/1.5 ${serif};color:#143c35">John Paine</strong><br>Executive Coach · Your Journey Coach
     </td></tr>
-    <tr><td style="padding:24px 6%;border-top:1px solid #e6e0d4;${body}">${rankings}</td></tr>
-    <tr><td bgcolor="#eaf1ec" style="padding:24px 6%;${body}">
-      ${calendlyUrl ? `<h2 style="${heading}">Explore your next step</h2>
-      <p style="margin:0">A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p>
-      ${button(calendlyUrl,'Book an alignment call','#dbb679','#172f29')}` : ''}
-      <p style="margin:22px 0 0">With respect,<br><strong style="font:bold 20px/1.5 ${serif};color:#19453e">John Paine</strong><br>Your Journey Coach</p>
-    </td></tr>
-  </table></td></tr></table></body></html>`;
+  </table>
+  <!--[if mso]></td></tr></table><![endif]-->
+  </td></tr></table></body></html>`;
 }

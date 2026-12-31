@@ -535,7 +535,7 @@ async function handleHiddenCeiling(req, res) {
     const sendResult = await resend.emails.send({
       from: 'John Paine | Your Journey Coach <hello@journeycoach.co>',
       to: email,
-      subject: 'Your leadership focus and Hidden Ceiling reflection',
+      subject: 'Your Hidden Ceiling assessment results and guide',
       html: buildResultEmail(firstName, result, call.href),
     });
     messageId = sendResult?.data?.id || null;

@@ -56,6 +56,9 @@ const click={action:'track_click',email:payload.email,clickToken:response.body.c
 assert.equal((await request('POST',click)).code,200);
 assert.equal(updates.at(-1).values[0],writes[0].values[0]);
 assert.equal((await request('POST',{...click,email:'different@example.invalid'})).code,401);
+assert.equal(emails[0].subject,'Your Hidden Ceiling assessment results and guide');
+assert.match(emails[0].html,/Sample, your leadership focus is/);
+assert.match(emails[0].html,/Schedule an Alignment Call/);
 assert.match(emails[0].html,/Where your attention goes/);
 assert.match(emails[0].html,/Where a Hidden Ceiling may emerge/);
 assert.match(emails[0].html,/Heart: 9 of 9/);
