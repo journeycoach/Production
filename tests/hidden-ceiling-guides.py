@@ -1,10 +1,7 @@
-"""Run locally with Python, ReportLab, pypdf and Node. Uses macOS fonts."""
-import subprocess, json
+"""Run with Python (pypdf), Node (playwright) and Chrome from a local checkout."""
+import re, tempfile
 from pathlib import Path
-from reportlab.pdfgen.canvas import Canvas
-from reportlab.pdfbase import pdfmetrics as fonts
-from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.lib.utils import simpleSplit
+import subprocess, json
 from pypdf import PdfReader
 
 root = Path(__file__).resolve().parents[1]
@@ -43,62 +40,77 @@ practice = {
 ('Ask what help would look like','Before stepping in, ask, “What have you tried, and what do you need from me?” Listen for a specific request you can support.'),
 ('Keep ownership clear','Agree on one change the person can make before the problem returns. Set a time to check what changed and what still needs your involvement.')]
 }
-for name in ['Georgia','Georgia Italic','Arial','Arial Bold']:
-    fonts.registerFont(TTFont(name,'/System/Library/Fonts/Supplemental/'+name+'.ttf'))
-teal,ink,muted,pale = '#07575B','#17383B','#426064','#EAF4F1'
-def box(x,y,w,h,color):
-    c.setFillColor(color); c.rect(x,y,w,h,stroke=0,fill=1)
-def write(y,s,size=12,font='Arial',color=ink,x=52,width=508,lead=18):
-    c.setFont(font,size); c.setFillColor(color)
-    for line in simpleSplit(s,font,size,width):
-        c.drawString(x,y,line); y-=lead
-    return y
-def label(y,s):
-    write(y,s.upper(),10,'Arial Bold',teal)
-def frame(n):
-    box(0,784,612,8,teal)
-    label(747,'Your Journey Coach     /     The Hidden Ceiling')
-    write(747,f'0{n}   /   02',10,'Arial Bold',teal,510)
-    box(52,51,508,1,'#B7CECB')
-    write(30,'John Paine   ·   Executive Coach',10,'Arial',muted)
-    write(30,'journeycoach.co',10,'Arial Bold',teal,479)
-    c.linkURL('https://www.journeycoach.co/',(477,25,560,43))
-for v in views:
-    title=v['focus']['title']
-    focus,sub=title.split(' · ')
-    path=root/v['guides'][0]['url'].lstrip('/')
-    c=Canvas(str(path),pagesize=(612,792),invariant=1)
-    c.setTitle('The Hidden Ceiling | '+title); c.setAuthor('John Paine | Your Journey Coach')
-    frame(1)
-    write(684,focus,36,'Georgia',teal)
-    write(651,sub,20,'Georgia Italic')
-    write(613,v['limitation'],11,'Arial',muted,lead=16)
-    for y,(heading,body) in zip([546,430,314],v['sections']):
-        write(y,heading,18,'Georgia',teal)
-        assert write(y-25,body,12.5,lead=18)>=y-101
-    box(52,83,508,122,pale); box(52,83,4,122,teal)
-    heading,body=v['sections'][3]
-    write(177,heading.upper(),10,'Arial Bold',teal,72)
-    assert write(149,body,15,'Georgia Italic',ink,72,463,21)>=85
-    c.showPage(); frame(2)
-    label(699,focus+'   /   Leadership practice')
-    write(658,'Three shifts to try',29,'Georgia',teal)
-    write(626,'Choose one to try this week. Use a real decision or conversation as your starting point.')
-    for i,(heading,body) in enumerate(practice[v['focus']['center']]):
-        y=577-108*i
-        write(y,'0'+str(i+1),15,'Arial Bold',teal)
-        write(y,heading,17,'Georgia',ink,92,468)
-        assert write(y-24,body,12,'Arial',ink,92,468,17)>=y-94
-    box(52,170,508,104,pale)
-    write(248,'After the conversation',16,'Georgia',teal,70)
-    write(225,v['next'],11.5,'Arial',ink,70,470,16)
-    write(141,'Explore your next step',17,'Georgia',teal)
-    write(120,'A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.',11,'Arial',ink,52,300,15)
-    box(365,86,195,40,teal)
-    write(102,'Schedule an Alignment Call',12,'Arial Bold','#ffffff',383,170)
-    c.linkURL('https://calendly.com/johnpaine/alignment-call',(365,86,560,126))
-    c.save()
-    pages=PdfReader(path).pages
-    text=' '.join(' '.join(p.extract_text() for p in pages).split())
-    assert len(pages)==2 and all(s in text for s in [focus,sub,v['limitation'],v['next'],*[b for h,b in v['sections']]])
-    print(title)
+icons=re.findall('<svg .*?</svg>',(root/'js/results-page.js').read_text())
+def page(i,body):
+ return f'''<section><header><img src="assets/images/logo-160.webp">Your Journey Coach<small>The Leader’s Hidden Ceiling Assessment</small></header>{body}<footer>John Paine · Executive Coach<a href="https://www.journeycoach.co/">journeycoach.co</a>0{i} / 02</footer></section>'''
+def card(icon,h,p):
+ return f'<article><aside>{icon}</aside><div><h2>{h}</h2>{p}</div></article>'
+css="""@page{size:letter;margin:0}*{box-sizing:border-box}body{margin:0;font:11.5pt/1.5 Inter;color:#394a45}section{width:612pt;height:792pt;position:relative;background:#fdfbf7;break-after:page}
+header,footer{display:flex;align-items:center;padding:0 42pt;gap:10pt}
+header{height:53pt;background:#143c35;color:white;font:700 15pt 'Playfair Display'}img{width:32pt}small,b{display:block;font:600 9pt Inter;color:#865e25;text-transform:uppercase;letter-spacing:1.2pt}small{margin-left:auto;color:#f3dfb9;font-size:8pt}main{margin:0 42pt}h1,h2,h3{color:#143c35;margin:0}h1,h3{font:700 37pt/1.2 'Playfair Display';margin:4pt 0}h2{font:600 14pt Inter;margin-bottom:5pt}
+figure{margin:0 0 18pt;padding:21pt 42pt;background:linear-gradient(110deg,#f1e7d5,#fcfaf4);position:relative}em{font:italic 19pt Georgia;color:#486456}
+figure svg{position:absolute;right:49pt;top:32pt;width:65pt;height:65pt;stroke-width:1}
+article{display:flex;gap:14pt;background:white;border:1px solid #e8dfd3;border-radius:9pt;padding:14pt;margin-bottom:11pt}svg,aside{width:25pt;height:25pt;color:#ab7b37;flex:none}aside{font:700 18pt 'Playfair Display'}p{font-size:10pt;color:#51665c}
+blockquote{margin:16pt 0 0;padding:16pt;background:#f6efe1;border-left:3pt solid #be9555;border-radius:0 8pt 8pt 0}
+blockquote b{display:flex;align-items:center;gap:8pt;margin-bottom:6pt}
+blockquote em{font-size:17pt;line-height:1.32;color:#143c35}
+footer{position:absolute;bottom:0;left:42pt;right:42pt;padding:0;border-top:1px solid #d8cebc;height:46pt;font-size:9pt}a{color:inherit}
+footer a{margin-left:auto;margin-right:16pt}h3{font-size:28pt;margin-bottom:7pt}
+address{display:flex;align-items:center;gap:14pt;background:#143c35;color:white;border-radius:9pt;padding:15pt;font:10pt/1.45 Inter;margin-top:17pt}
+address h2{color:white}
+address a{background:#d5ad6e;padding:11pt;color:#143c35;border-radius:5pt;white-space:nowrap;text-decoration:none;font-weight:600}hr{border:none;border-bottom:1px solid #cfc4b1;margin:21pt 0 0}"""
+
+def guide(v):
+    focus, subtitle = v['focus']['title'].split(' · ')
+    center = v['focus']['center']
+    symbols = ''.join(icons[4+i] for i,k in enumerate(['head','heart','action'])
+                      if center == 'inconclusive' or k in center.split('_'))
+    size = 32 if len(focus)>16 else 46 if '+' in focus else 65
+    style = css + f"""
+    figure aside {{ position:absolute; right:40pt; top:0; height:100%; width:auto; display:flex; align-items:center; gap:4pt }}
+    figure aside svg {{ position:static; width:{size}pt; height:{size}pt; stroke-width:1.45 }}
+    h1 {{font-size:{29 if len(focus)>16 else 37}pt}}
+    """
+    s=f'<meta charset="utf-8"><base href="{root.as_uri()}/"><title>{focus} | The Leader’s Hidden Ceiling</title><link rel="stylesheet" href="css/fonts.css"><style>{style}</style>'
+    s+=page(1,f'<figure><b>Your leadership focus</b><h1>{focus}</h1><em>{subtitle}</em><aside>{symbols}</aside></figure><main>'+''.join(card(icons[i],*x) for i,x in enumerate(v['sections'][:3]))+f"<p>{v['limitation']}</p><blockquote><b>{icons[3]}{v['sections'][3][0]}</b><em>{v['sections'][3][1]}</em></blockquote></main>")
+    s+=page(2,f'<figure><b>{focus} &nbsp; / &nbsp; Leadership practice</b><h3>Three shifts to try</h3>Choose one to try this week. Start with a real decision or conversation.</figure><main>'+''.join(card('0'+str(i),*x) for i,x in enumerate(practice[center],1))+f'''<b>One step I’ll take this week</b><hr><hr><div style="margin-top:16pt"><h2>After the conversation</h2>{v['next']}</div><address><div><h2>Explore your next step</h2>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</div><a href="https://calendly.com/johnpaine/alignment-call">Schedule an Alignment Call →</a></address></main>''')
+    return s
+
+# Print to a temporary directory and validate the whole set before replacing guides.
+with tempfile.TemporaryDirectory() as folder:
+    tmp = Path(folder)
+    for i,v in enumerate(views):
+        (tmp/f'{i}.html').write_text(guide(v))
+    subprocess.run(['node','--input-type=commonjs','-e',"""
+const { chromium } = require('playwright');
+const { pathToFileURL } = require('node:url');
+(async () => {
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    const page = await browser.newPage();
+    for(let i=0; i<Number(process.argv[2]); i++) {
+      const path = process.argv[1]+'/'+i;
+      await page.goto(pathToFileURL(path+'.html').href);
+      await page.evaluate(()=>document.fonts.ready);
+      for (const section of await page.locator('section').all()) {
+        const space = () => section.evaluate(s=>s.querySelector('footer').getBoundingClientRect().top -
+          s.querySelector('main').getBoundingClientRect().bottom);
+        for(let size=11.25; await space()<14 && size>=10; size-=.25)
+          await section.evaluate((s,n)=>s.style.fontSize=n+'pt',size);
+        if(await space()<14) throw Error('Overflow in guide '+i);
+      }
+      await page.pdf({path:path+'.pdf',preferCSSPageSize:true,printBackground:true});
+    }
+  } finally { await browser.close(); }
+})()
+""", folder, str(len(views))],check=True,cwd=root)
+    for i,v in enumerate(views):
+        pages = PdfReader(tmp/f'{i}.pdf').pages
+        assert len(pages)==2 and pages[1].get('/Annots')
+        text = ''.join(''.join(p.extract_text() for p in pages).split())
+        for copy in [*v['focus']['title'].split(' · '),v['next'],v['limitation'],
+                     *[body for _,body in v['sections']+practice[v['focus']['center']]]]:
+            assert ''.join(copy.split()) in text, copy
+    for i,v in enumerate(views):
+        (root/v['guides'][0]['url'].lstrip('/')).write_bytes((tmp/f'{i}.pdf').read_bytes())
+        print(v['focus']['title'])

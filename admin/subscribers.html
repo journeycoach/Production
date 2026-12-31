@@ -212,14 +212,21 @@
         <a href="dashboard.html" class="back-link">&#8592; Dashboard</a>
       </div>
 
-      <div class="page-tabs" role="tablist">
-        <button type="button" class="page-tab is-active" data-tab="subscribers"       role="tab" aria-selected="true" title="Includes all subscriber sources">Leadership Center Assessment</button>
-        <button type="button" class="page-tab" data-tab="leader-assessments" role="tab" aria-selected="false">Leader’s Hidden Ceiling</button>
-        <button type="button" class="page-tab"           data-tab="drip-campaigns"    role="tab" aria-selected="false">Drip Campaigns</button>
-        <button type="button" class="page-tab"           data-tab="assessment-emails" role="tab" aria-selected="false">Legacy Emails</button>
-        <button type="button" class="page-tab"           data-tab="assessment-form"   role="tab" aria-selected="false">Leadership Center Archive</button>
-        <button type="button" class="page-tab"           data-tab="results"           role="tab" aria-selected="false">Legacy Results</button>
-        <button type="button" class="page-tab"           data-tab="free-guide"        role="tab" aria-selected="false">Free Guide</button>
+      <div role="tablist" aria-label="Subscribers and assessment tools">
+        <div class="page-tabs" id="current-tools">
+          <button type="button" class="page-tab" data-tab="leader-assessments" role="tab" aria-selected="false">Leader’s Hidden Ceiling</button>
+          <button type="button" class="page-tab"           data-tab="free-guide"        role="tab" aria-selected="false">Free Guide</button>
+        </div>
+        <div class="card" style="margin-bottom:20px;padding:16px">
+          <h2 style="font-size:1rem;margin:0 0 12px">Leadership Center Assessment · Inactive</h2>
+          <div class="page-tabs" id="center-tools" style="margin-bottom:0">
+            <button type="button" class="page-tab is-active" data-tab="subscribers"       role="tab" aria-selected="true" title="Includes all subscriber sources">Leadership Center Assessment</button>
+            <button type="button" class="page-tab"           data-tab="drip-campaigns"    role="tab" aria-selected="false">Drip Campaigns</button>
+            <button type="button" class="page-tab"           data-tab="assessment-emails" role="tab" aria-selected="false">Legacy Emails</button>
+            <button type="button" class="page-tab"           data-tab="assessment-form"   role="tab" aria-selected="false">Leadership Center Archive</button>
+            <button type="button" class="page-tab"           data-tab="results"           role="tab" aria-selected="false">Legacy Results</button>
+          </div>
+        </div>
       </div>
 
       <!-- ── Subscribers tab ─────────────────────────────────────────── -->
@@ -245,7 +252,7 @@
       <div class="page-tab-panel is-active" data-panel="subscribers">
         <div class="card" style="overflow-x:auto;">
           <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <span>Email List <span id="sub-count" style="font-size:0.85rem;font-weight:400;color:var(--admin-text-muted);margin-left:8px;">Loading…</span></span>
+            <span>Email List · All subscriber sources <span id="sub-count" style="font-size:0.85rem;font-weight:400;color:var(--admin-text-muted);margin-left:8px;">Loading…</span></span>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <input id="subSearch" type="search" placeholder="Search name or email…" oninput="filterSubscribers()" style="background:var(--admin-bg);border:1px solid var(--admin-border);border-radius:6px;color:var(--admin-text);font-size:0.82rem;padding:5px 10px;width:180px;">
               <select id="subSourceFilter" onchange="filterSubscribers()" style="background:var(--admin-bg);border:1px solid var(--admin-border);border-radius:6px;color:var(--admin-text);font-size:0.82rem;padding:5px 8px;">
@@ -2833,7 +2840,8 @@
     }
 
     loadSubscribers();
-    makeTabsSortable('.page-tabs', 'sub_tab_order');
+    makeTabsSortable('#current-tools', 'sub_tab_order');
+    makeTabsSortable('#center-tools', 'center_tab_order');
   </script>
 </body>
 </html>
