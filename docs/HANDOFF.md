@@ -4,6 +4,12 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-31 · Codex, Hidden Ceiling weighted scoring live
+
+- Released 9929ebb to GitHub main and Vercel production. hc-5 uses 2/1/0 weighting with separation, updated questions, observations, results, email and seven guides. Admin reports default to hc-5. Select All versions for earlier attempts. No historical scores changed.
+- All three test suites passed. Verified live pages, scripts, guides, configuration, redirect and admin access control. No live submission or email sent. No deployment pending.
+
+
 ## 2026-12-30 · Codex, Leader’s Hidden Ceiling release
 
 - John approved the assessment for GitHub and production after local review. Keep the unapproved November Leadership Lens styling separate. For release verification check the homepage CTA, redirect, inactive archive, seven PDF links, results API and authenticated admin route. No live test participant or email is required.
