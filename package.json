@@ -5,8 +5,8 @@
   "type": "module",
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4",
-    "@vercel/blob": "^2.8.1",
-    "resend": "^4.0.0",
+    "@vercel/blob": "^3.0.1",
+    "resend": "^6.51.3",
     "svix": "^1.92.2",
     "xss": "1.0.17"
   }
