@@ -4,6 +4,12 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-31 · Codex, Hidden Ceiling ordered reports and activity metrics live
+
+- Published 7b54462 to GitHub and Vercel. Scores now order participant reports and 15 guide variants across seven outcomes. Added pressure comparisons and simplified the introduction.
+- Admin activity includes consented starts, completions, completion rate and first results-page PDF clicks. No backfill or email download tracking. All suites and local PostgreSQL checks passed. Verified live assets and API safeguards without a live submission. Pilot and real delivery checks remain before wider promotion.
+
+
 ## 2026-12-31 · Codex, Hidden Ceiling weighted scoring live
 
 - Released 9929ebb to GitHub main and Vercel production. hc-5 uses 2/1/0 weighting with separation, updated questions, observations, results, email and seven guides. Admin reports default to hc-5. Select All versions for earlier attempts. No historical scores changed.
