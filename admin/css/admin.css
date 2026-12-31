@@ -1,30 +1,4 @@
-/* ==========================================
-   Admin Panel Stylesheet
-   Color scheme: dark bg #1a1d1e, card #22262a,
-   gold #c7a96b, text #f0ece4, muted #888,
-   border #333, danger #e05c5c, success #4caf7d
-   ========================================== */
-
-:root {
-  --admin-bg: #1a1d1e;
-  --admin-card-bg: #22262a;
-  --admin-card-bg-soft: #2a2e32;
-  --admin-text: #f0ece4;
-  --admin-muted: #888888;
-  --admin-border: #333333;
-  --admin-accent: #c7a96b;
-  --admin-accent-soft: rgba(199, 169, 107, 0.15);
-  --admin-accent-faint: rgba(199, 169, 107, 0.06);
-  --admin-danger: #e05c5c;
-  --admin-success: #4caf7d;
-  --admin-success-bg: #1e3a2a;
-  --admin-notice-bg: #1e2a1e;
-  --admin-notice-text: #aacfaa;
-  --admin-notice-accent: #4caf7d;
-  --admin-heading-font: Georgia, "Times New Roman", serif;
-  --admin-body-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --admin-dashboard-columns: 3;
-}
+/* Shared admin workspace. Theme variables are defined below. */
 
 /* --- Reset & Base --- */
 *, *::before, *::after {
@@ -1155,22 +1129,23 @@ a.summary-card-link:hover {
    ========================================== */
 
 :root {
+  --admin-dashboard-columns: 3;
   --admin-bg: #f6f4f2;
   --admin-card-bg: #ffffff;
-  --admin-card-bg-soft: #f4f6f8;
-  --admin-text: #243040;
-  --admin-muted: #7a8492;
-  --admin-text-muted: #7a8492;
-  --admin-border: #e7e3df;
-  --admin-accent: #8d7136;
-  --admin-accent-soft: rgba(141, 113, 54, 0.14);
-  --admin-accent-faint: rgba(141, 113, 54, 0.07);
-  --admin-danger: #d34d4d;
-  --admin-success: #2fa66a;
+  --admin-card-bg-soft: #eaf2f8;
+  --admin-text: #1b3046;
+  --admin-muted: #475c70;
+  --admin-text-muted: var(--admin-muted);
+  --admin-border: #cdd9e3;
+  --admin-accent: #175e62;
+  --admin-accent-soft: rgba(23, 94, 98, 0.14);
+  --admin-accent-faint: rgba(23, 94, 98, 0.07);
+  --admin-danger: #a72e35;
+  --admin-success: #176341;
   --admin-success-bg: #eaf7f0;
   --admin-notice-bg: #fff8e8;
-  --admin-notice-text: #6d5a2a;
-  --admin-notice-accent: #b38a2d;
+  --admin-notice-text: #624c21;
+  --admin-notice-accent: #745419;
   --admin-heading-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --admin-body-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --admin-sidebar-bg: #283747;
@@ -1216,7 +1191,7 @@ a {
   grid-template-rows: 58px minmax(0, 1fr);
   min-height: 100vh;
   background:
-    radial-gradient(circle at top right, rgba(141, 113, 54, 0.07), transparent 28rem),
+    radial-gradient(circle at top right, rgba(23, 94, 98, 0.07), transparent 28rem),
     var(--admin-bg);
 }
 
@@ -2162,17 +2137,17 @@ body,
 .reorder-panel-hint,
 .submission-detail,
 .submission-date {
-  color: #7a8492 !important;
+  color: var(--admin-muted) !important;
 }
 
 .global-search input {
-  background-color: #2f3133 !important;
-  border-color: #2f3133 !important;
-  color: #c9d0d8 !important;
+  background-color: #f8fafc !important;
+  border-color: #8194a6 !important;
+  color: var(--admin-text) !important;
 }
 
 .global-search input::placeholder {
-  color: #8b95a1 !important;
+  color: var(--admin-muted) !important;
 }
 
 .admin-page-title h1,
@@ -2336,11 +2311,11 @@ tbody tr:nth-child(even):hover {
 .btn-danger {
   background: #fff2f2 !important;
   border-color: #ffd6d6 !important;
-  color: #c53636 !important;
+  color: var(--admin-danger) !important;
 }
 
 .btn-danger * {
-  color: #c53636 !important;
+  color: var(--admin-danger) !important;
 }
 
 thead th,
@@ -2349,7 +2324,7 @@ label,
 .summary-label,
 .reorder-panel-title,
 .reorder-section-label {
-  color: #7a8492 !important;
+  color: var(--admin-muted) !important;
 }
 
 td {
@@ -2361,9 +2336,12 @@ td {
 .empty-state,
 .recent-empty {
   background: #fafafa !important;
-  color: #7a8492 !important;
+  color: var(--admin-muted) !important;
 }
 
+input[type="search"],
+input[type="date"],
+input[type="tel"],
 input[type="text"],
 input[type="url"],
 input[type="email"],
@@ -2373,14 +2351,15 @@ input[type="datetime-local"],
 select,
 textarea,
 .form-control {
-  background: #f9fafb !important;
-  border-color: #dfe4ea !important;
-  color: #243040 !important;
+  background-color: #f8fafc !important;
+  border-color: #8194a6 !important;
+  color: var(--admin-text) !important;
+  color-scheme: light;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #8b95a1 !important;
+  color: var(--admin-muted) !important;
 }
 
 .guide-box {
@@ -2394,7 +2373,7 @@ textarea::placeholder {
 }
 
 .guide-box strong {
-  color: #9a7420 !important;
+  color: var(--admin-notice-accent) !important;
 }
 
 .submission-message {
@@ -2410,13 +2389,13 @@ textarea::placeholder {
 
 .badge-gold,
 .badge-accent {
-  background: rgba(141, 113, 54, 0.14) !important;
+  background: rgba(23, 94, 98, 0.14) !important;
   color: #8d7136 !important;
 }
 
 .badge-danger {
   background: #fff2f2 !important;
-  color: #c53636 !important;
+  color: var(--admin-danger) !important;
 }
 
 .section-list,
@@ -2491,7 +2470,7 @@ textarea::placeholder {
 /* dashboard.html — card group items */
 .card-group-item-title { color: #243040 !important; }
 .card-group-item-desc  { color: #596575 !important; }
-.card-group-item-arrow { color: #7a8492 !important; }
+.card-group-item-arrow { color: var(--admin-muted) !important; }
 
 /* testimonials.html — inline checkbox labels */
 .inline-check { color: #243040 !important; }
@@ -2514,7 +2493,7 @@ textarea::placeholder {
 .step-accordion.open .step-summary { border-bottom-color: #e2dfdb !important; }
 .step-meta-subject  { color: #243040 !important; }
 .step-meta-delay    { color: #596575 !important; }
-.step-chevron       { color: #7a8492 !important; }
+.step-chevron       { color: var(--admin-muted) !important; }
 .step-body          { background: #fafbfc !important; }
 
 /* subscribers.html — modal */
@@ -2534,3 +2513,32 @@ textarea::placeholder {
 
 /* subscribers.html — mobile table rows */
 #subTable tbody tr { border-color: #e2dfdb !important; }
+
+/* Shared tool links and field focus states */
+.admin-tool-grid a {
+  display: block;
+  background: var(--admin-card-bg-soft);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 18px;
+  color: var(--admin-muted);
+  font-size: .9rem;
+  line-height: 1.55;
+  text-decoration: none;
+}
+.admin-tool-grid strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--admin-text);
+  font-size: 1rem;
+}
+.admin-tool-grid a:is(:hover,:focus-visible) {
+  background: #e2f2ee;
+  border-color: var(--admin-accent);
+}
+.admin-tool-grid a:is(:hover,:focus-visible) strong { color: var(--admin-accent); }
+.admin-tool-grid a:focus-visible,
+body :is(input,select,textarea,.form-control):focus-visible {
+  outline: 3px solid #17666b !important;
+  outline-offset: 2px;
+}

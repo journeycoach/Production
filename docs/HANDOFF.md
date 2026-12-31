@@ -4,6 +4,11 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-31 · Codex, shared admin contrast
+
+- Homepage fix a188cdb is live. Publishing the approved shared theme, template, permanent development rules and tests/admin-theme.mjs together to GitHub and Vercel. Admin tool cards now have an independent pale blue surface. Saved colors incompatible with light surfaces fall back to defaults without rewriting stored settings.
+- Checked field colors on six local admin screens with default and simulated legacy colors. Leadership Lens passed contrast checks at 1400px and 390px. Verified keyboard focus on the first tool link. Other states were not exhaustively tested. External chart and sorting libraries were blocked in the isolated preview.
+
 ## 2026-12-31 · Codex, mobile homepage
 
 - Hidden Ceiling release 9cb7a48 is live. Verified all 15 PDFs and eight web assets on production.

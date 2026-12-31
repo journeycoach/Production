@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Site Console — Admin</title>
-  <link rel="stylesheet" href="css/admin.css?v=3" />
+  <link rel="stylesheet" href="css/admin.css?v=4" />
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <style>
     /* ── Top-level site tabs ─────────────────────────────────────────── */
@@ -173,20 +173,20 @@
         <section class="settings-tab-panel" data-tab-panel="admin" role="tabpanel">
           <div class="card">
             <div class="card-title">Admin Panel Appearance</div>
-            <div class="guide-box" style="margin-bottom:20px;"><strong>About Admin Appearance</strong>These settings change the look of the admin only. Leave any field blank to use the default admin style.</div>
+            <div class="guide-box" style="margin-bottom:20px;"><strong>About Admin Appearance</strong>These settings change the look of the admin only. Leave any field blank to use the default admin style. For readability, dark backgrounds and light text colors fall back to the light theme.</div>
             <div class="section-label">Admin Colors</div>
             <div class="settings-grid">
-              <div class="form-group"><label>Accent</label><div class="color-row"><input type="color" id="pick_admin_color_accent"/><input type="text" id="admin_color_accent" class="form-control" placeholder="#c7a96b" maxlength="7"/><div class="color-swatch" id="sw_admin_color_accent"></div></div></div>
-              <div class="form-group"><label>Background</label><div class="color-row"><input type="color" id="pick_admin_color_bg"/><input type="text" id="admin_color_bg" class="form-control" placeholder="#1a1d1e" maxlength="7"/><div class="color-swatch" id="sw_admin_color_bg"></div></div></div>
-              <div class="form-group"><label>Card Background</label><div class="color-row"><input type="color" id="pick_admin_color_card"/><input type="text" id="admin_color_card" class="form-control" placeholder="#22262a" maxlength="7"/><div class="color-swatch" id="sw_admin_color_card"></div></div></div>
-              <div class="form-group"><label>Text</label><div class="color-row"><input type="color" id="pick_admin_color_text"/><input type="text" id="admin_color_text" class="form-control" placeholder="#f0ece4" maxlength="7"/><div class="color-swatch" id="sw_admin_color_text"></div></div></div>
-              <div class="form-group"><label>Muted Text</label><div class="color-row"><input type="color" id="pick_admin_color_muted"/><input type="text" id="admin_color_muted" class="form-control" placeholder="#888888" maxlength="7"/><div class="color-swatch" id="sw_admin_color_muted"></div></div></div>
-              <div class="form-group"><label>Border</label><div class="color-row"><input type="color" id="pick_admin_color_border"/><input type="text" id="admin_color_border" class="form-control" placeholder="#333333" maxlength="7"/><div class="color-swatch" id="sw_admin_color_border"></div></div></div>
-              <div class="form-group"><label>Success Accent</label><div class="color-row"><input type="color" id="pick_admin_success"/><input type="text" id="admin_success" class="form-control" placeholder="#4caf7d" maxlength="7"/><div class="color-swatch" id="sw_admin_success"></div></div></div>
-              <div class="form-group"><label>Success Background</label><div class="color-row"><input type="color" id="pick_admin_success_bg"/><input type="text" id="admin_success_bg" class="form-control" placeholder="#1e3a2a" maxlength="7"/><div class="color-swatch" id="sw_admin_success_bg"></div></div></div>
-              <div class="form-group"><label>Notice Background</label><div class="color-row"><input type="color" id="pick_admin_notice_bg"/><input type="text" id="admin_notice_bg" class="form-control" placeholder="#1e2a1e" maxlength="7"/><div class="color-swatch" id="sw_admin_notice_bg"></div></div></div>
-              <div class="form-group"><label>Notice Text</label><div class="color-row"><input type="color" id="pick_admin_notice_text"/><input type="text" id="admin_notice_text" class="form-control" placeholder="#aacfaa" maxlength="7"/><div class="color-swatch" id="sw_admin_notice_text"></div></div></div>
-              <div class="form-group"><label>Notice Accent</label><div class="color-row"><input type="color" id="pick_admin_notice_accent"/><input type="text" id="admin_notice_accent" class="form-control" placeholder="#4caf7d" maxlength="7"/><div class="color-swatch" id="sw_admin_notice_accent"></div></div></div>
+              <div class="form-group"><label>Accent</label><div class="color-row"><input type="color" id="pick_admin_color_accent"/><input type="text" id="admin_color_accent" class="form-control" placeholder="#175e62" maxlength="7"/><div class="color-swatch" id="sw_admin_color_accent"></div></div></div>
+              <div class="form-group"><label>Background</label><div class="color-row"><input type="color" id="pick_admin_color_bg"/><input type="text" id="admin_color_bg" class="form-control" placeholder="#f6f4f2" maxlength="7"/><div class="color-swatch" id="sw_admin_color_bg"></div></div></div>
+              <div class="form-group"><label>Card Background</label><div class="color-row"><input type="color" id="pick_admin_color_card"/><input type="text" id="admin_color_card" class="form-control" placeholder="#ffffff" maxlength="7"/><div class="color-swatch" id="sw_admin_color_card"></div></div></div>
+              <div class="form-group"><label>Text</label><div class="color-row"><input type="color" id="pick_admin_color_text"/><input type="text" id="admin_color_text" class="form-control" placeholder="#1b3046" maxlength="7"/><div class="color-swatch" id="sw_admin_color_text"></div></div></div>
+              <div class="form-group"><label>Muted Text</label><div class="color-row"><input type="color" id="pick_admin_color_muted"/><input type="text" id="admin_color_muted" class="form-control" placeholder="#475c70" maxlength="7"/><div class="color-swatch" id="sw_admin_color_muted"></div></div></div>
+              <div class="form-group"><label>Border</label><div class="color-row"><input type="color" id="pick_admin_color_border"/><input type="text" id="admin_color_border" class="form-control" placeholder="#cdd9e3" maxlength="7"/><div class="color-swatch" id="sw_admin_color_border"></div></div></div>
+              <div class="form-group"><label>Success Accent</label><div class="color-row"><input type="color" id="pick_admin_success"/><input type="text" id="admin_success" class="form-control" placeholder="#176341" maxlength="7"/><div class="color-swatch" id="sw_admin_success"></div></div></div>
+              <div class="form-group"><label>Success Background</label><div class="color-row"><input type="color" id="pick_admin_success_bg"/><input type="text" id="admin_success_bg" class="form-control" placeholder="#eaf7f0" maxlength="7"/><div class="color-swatch" id="sw_admin_success_bg"></div></div></div>
+              <div class="form-group"><label>Notice Background</label><div class="color-row"><input type="color" id="pick_admin_notice_bg"/><input type="text" id="admin_notice_bg" class="form-control" placeholder="#fff8e8" maxlength="7"/><div class="color-swatch" id="sw_admin_notice_bg"></div></div></div>
+              <div class="form-group"><label>Notice Text</label><div class="color-row"><input type="color" id="pick_admin_notice_text"/><input type="text" id="admin_notice_text" class="form-control" placeholder="#624c21" maxlength="7"/><div class="color-swatch" id="sw_admin_notice_text"></div></div></div>
+              <div class="form-group"><label>Notice Accent</label><div class="color-row"><input type="color" id="pick_admin_notice_accent"/><input type="text" id="admin_notice_accent" class="form-control" placeholder="#745419" maxlength="7"/><div class="color-swatch" id="sw_admin_notice_accent"></div></div></div>
             </div>
             <div class="section-label">Admin Typography</div>
             <div class="settings-grid">
@@ -272,7 +272,7 @@
   </div>
 
 
-  <script src="js/admin.js?v=subscriber-nav-1"></script>
+  <script src="js/admin.js?v=theme-4"></script>
   <script>
     requireAdminAuth();
 
@@ -309,7 +309,7 @@
     const adminColorKeys = ['admin_color_accent','admin_color_bg','admin_color_card','admin_color_text','admin_color_muted','admin_color_border','admin_success','admin_success_bg','admin_notice_bg','admin_notice_text','admin_notice_accent'];
     const adminAppearanceKeys = [...adminColorKeys,'admin_font_heading','admin_font_body','admin_dashboard_columns'];
     const websiteSettingKeys  = [...siteColorKeys,'font_heading','font_body','cta_primary_text','cta_primary_url','cta_secondary_text','cta_secondary_url','site_tagline'];
-    const adminAppearanceColorDefaults = { admin_color_accent:'#c7a96b', admin_color_bg:'#1a1d1e', admin_color_card:'#22262a', admin_color_text:'#f0ece4', admin_color_muted:'#888888', admin_color_border:'#333333', admin_success:'#4caf7d', admin_success_bg:'#1e3a2a', admin_notice_bg:'#1e2a1e', admin_notice_text:'#aacfaa', admin_notice_accent:'#4caf7d' };
+    const adminAppearanceColorDefaults = Object.fromEntries(adminColorKeys.map(key => [key, document.getElementById(key).placeholder]));
     const colorKeys = [...siteColorKeys, ...adminColorKeys];
 
     colorKeys.forEach(key => {

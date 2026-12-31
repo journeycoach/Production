@@ -194,6 +194,21 @@ function trackRecentAdminPage() {
   saveRecentAdminItems(recent.slice(0, 3));
 }
 
+// Legacy settings can be dark even though the workspace and controls are light.
+// Limit saved overrides to compatible colors without changing stored preferences.
+function readableAdminColor(key, hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return false;
+  const [r,g,b] = hex.slice(1).match(/../g).map(pair => {
+    const c = parseInt(pair,16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126*r + 0.7152*g + 0.0722*b;
+  if (key === 'admin_color_border') return true;
+  // These bounds preserve at least 4.5:1 between independently saved colors.
+  return key.endsWith('_bg') || key === 'admin_color_card'
+    ? luminance >= 0.80 : luminance <= 0.13;
+}
+
 function applyAdminTheme(settings = {}) {
   const root = document.documentElement;
 
@@ -232,16 +247,13 @@ function applyAdminTheme(settings = {}) {
   ].forEach(cssVar => root.style.removeProperty(cssVar));
 
   Object.entries(colorMap).forEach(([key, cssVar]) => {
-    if (settings[key]) {
+    if (readableAdminColor(key, settings[key])) {
       root.style.setProperty(cssVar, settings[key]);
     }
   });
 
-  if (settings.admin_color_card) {
-    root.style.setProperty('--admin-card-bg-soft', settings.admin_color_card);
-  }
-
-  if (settings.admin_color_accent) {
+  // Secondary panels keep their own tint even with a custom card color.
+  if (readableAdminColor('admin_color_accent', settings.admin_color_accent)) {
     root.style.setProperty('--admin-accent-soft', `${settings.admin_color_accent}26`);
     root.style.setProperty('--admin-accent-faint', `${settings.admin_color_accent}10`);
   }

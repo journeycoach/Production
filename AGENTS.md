@@ -81,4 +81,10 @@ All four should print PASS lines. If you change admin editor code, check that `t
 
 ## Admin page template and theme
 
-For every new admin page, tab, card, or form, start with `docs/admin-page-template.html` and follow `docs/admin-theme.md`. Subscribers is the visual reference. Reuse the shared admin stylesheet and classes instead of adding local theme colors. Use `.page-tabs` / `.page-tab` with synchronized `.is-active` and `aria-selected`; use `.card` and `.form-group` for content. Preserve the light workspace, white cards, dark text, and navy selected tabs. Verify readable contrast even when saved appearance settings contain legacy dark colors. New private data endpoints must use existing authentication and private/no-store responses.
+These standards apply to every new or changed admin page, component and interaction.
+
+- Follow `docs/admin-theme.md`. Start new pages from `docs/admin-page-template.html`. Use Assessments in `admin/subscribers.html` as the visual reference.
+- Reuse `admin/css/admin.css` and shared classes. Keep colors in the shared theme. Avoid hardcoded text and background colors in individual pages, inline styles and generated markup. Keep admin styling independent of the public website.
+- Maintain at least 4.5:1 contrast for normal text against its rendered background, including labels, placeholders, secondary text and interactive states. Verify affected screens on desktop and mobile with both default and legacy dark appearance settings.
+- Before publishing run `node tests/admin-theme.mjs` and complete the browser checks in the theme guide. Update asset versions in admin pages and the template when shared CSS or JS changes.
+- Use existing authentication and private/no-store responses for new private data endpoints.

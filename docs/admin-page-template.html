@@ -6,7 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Page Title | Admin</title>
-  <link rel="stylesheet" href="/admin/css/admin.css?v=2" />
+  <link rel="stylesheet" href="/admin/css/admin.css?v=4" />
+  <!-- Follow docs/admin-theme.md. Use shared classes for colors and keep local CSS layout-only.
+       Check normal text at 4.5:1 or better on desktop and mobile, including legacy settings. -->
   <style>
     @media (max-width: 700px) { .card { overflow-x: auto; } table { min-width: 480px; } }
   </style>
@@ -17,7 +19,7 @@
       <a href="/" class="brand">Your Journey Coach <span>Admin</span></a>
       <div class="admin-header-actions">
         <div class="global-search">
-          <input type="text" id="globalSearchInput" placeholder="Search admin..." autocomplete="off">
+          <input type="text" id="globalSearchInput" aria-label="Search admin" placeholder="Search admin..." autocomplete="off">
           <div id="globalSearchResults" class="global-search-results"></div>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="logout()">Sign Out</button>
@@ -29,12 +31,11 @@
       <a href="posts.html">Blog</a>
       <a href="testimonials.html">Testimonials</a>
       <a href="tools.html">Tools</a>
-      <a href="identity-ceiling.html">Identity Ceiling</a>
       <a href="bookmarks.html">Bookmarks</a>
       <a href="lead-dashboard.html">Reporting</a>
       <a href="site.html">Site</a>
-      <a href="contacts.html">Contacts</a>
-      <a href="subscribers.html">Subscribers</a>
+      <a href="subscribers.html">Assessments</a>
+      <a href="subscribers.html?tab=subscribers" data-subscriber-link>Subscribers</a>
     </nav>
 
     <main class="admin-main">
@@ -51,7 +52,7 @@
       </section>
     </main>
   </div>
-  <script src="/admin/js/admin.js"></script>
+  <script src="/admin/js/admin.js?v=theme-4"></script>
   <script>
     requireAdminAuth();
     const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
