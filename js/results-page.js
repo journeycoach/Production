@@ -1,5 +1,15 @@
 import { VERSION, names } from './hidden-ceiling-core.js?v=10';
-import { resultView, sectionsHtml, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=10';
+import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=10';
+
+const icons = [
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>`,
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>`,
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 5h20M3 20l6-9 4 5 3-4 5 8ZM7 14l2 1 2-1"/></svg>`,
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 11a9 8 0 0 1-9 8l-3-.4L4 21l1-5A9 8 0 1 1 21 11ZM9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1m0 2.5h.01"/></svg>`,
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 21v-4H5v-4H3l2-5a8 8 0 1 1 14 7v6M14 7a2 2 0 1 0-3 3l1 2h2l1-2a2 2 0 0 0-1-3M12 14h2"/></svg>`,
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z"/></svg>`,
+  `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg>`
+];
 
 const FALLBACK_CALENDLY_URL = 'https://calendly.com/johnpaine/alignment-call';
 function session(key) { try { return sessionStorage.getItem(key) || ''; } catch { return ''; } }
@@ -39,67 +49,38 @@ async function init() {
   const email = ownResult ? session('hc_result_email') : '';
   const clickToken = ownResult ? session('hc_click_token') : '';
   const emailSent = ownResult && params.get('em') === '1';
-  const total = v.focus.total;
-  const scores = ['heart', 'head', 'action'].map(key => ({ key, label: names[key], value: result.scores[key] }));
+  const [focus, subtitle] = v.focus.title.split(' · ');
+  const [prompt, question] = v.sections[3];
+  const guide = v.guides[0];
+  const scores = v.ranks || Object.entries(names).map(([key,label]) => [label,result.scores[key]]);
   const shareUrl = encodeURIComponent(new URL('/leaders-hidden-ceiling.html', location.origin).toString());
   const shareText = encodeURIComponent('Explore your leadership focus and possible Hidden Ceilings with Your Journey Coach.');
   document.title = 'Your Leadership Focus | Your Journey Coach';
   const container = document.getElementById('results-content');
   container.innerHTML = `
-    <p class="results-eyebrow">${newVersion ? "The Leader’s Hidden Ceiling Assessment" : "Leadership Center Assessment"}${name ? ' · ' + esc(name) + '’s result' : ''}</p>
-    <h1 class="results-title">Your leadership focus</h1>
-    <p class="results-summary">${esc(v.focus.title)}</p>
+ <div class="focus-banner"><div class="wrap">
+ <div><p class="kicker">${name ? esc(name) + '’s' : 'Your'} leadership focus</p><h1>${esc(focus)}</h1><p class="sub">${esc(subtitle)}</p><p class="detail">${esc(v.focus.detail)}</p>
     ${emailSent ? '<p class="email-confirm">Your results have been emailed. Check your inbox.</p>' : ownResult ? '<p class="email-confirm">An automatic email was not confirmed. Your result and guide links are available on this page.</p>' : ''}
-    ${!newVersion ? '<p class="results-summary">These counts come from the earlier nine questions. The reflections below use the revised wording.</p>' : ''}
-    <div class="result-score-metric">
-      <div><div class="results-card-label">${v.ranks ? 'Most natural responses' : 'Focus responses'}</div><div class="result-score-value">${total}<span> choices</span></div></div>
-      <p class="result-score-detail">${esc(v.focus.detail)} ${esc(v.limitation)}</p>
+    ${!newVersion ? '<p class="detail">These counts come from the earlier nine questions. The reflections below use the revised wording.</p>' : ''}
     </div>
-    <div class="score-grid">
-      ${scores.map(s => `<div class="score-card ${v.focus.center.split('_').includes(s.key) ? 'is-primary' : ''}">
-        <strong>${esc(s.label)}</strong><span>${s.value} <small style="font-size:1rem">/ ${total}</small></span>
-        <div class="score-bar-track" aria-hidden="true"><div class="score-bar-fill" style="width:${s.value / total * 100}%"></div></div>
-      </div>`).join('')}
-    </div>
-    ${sectionsHtml(v)}
-    <aside class="results-card"><h2 class="results-card-label">For further reflection</h2>
-      <p>Use this guide to explore examples from your own experience.</p>
-      ${v.guides.map(g => `<p style="margin-top:1rem"><a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">${esc(g.label)} (PDF)</a></p>`).join('')}
-    </aside>
-    <div class="cta-block"><h3>Explore your next step</h3><p>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p><a href="${esc(calendly)}" id="results-calendly-btn" class="btn-primary" target="_blank" rel="noopener noreferrer">Schedule an Alignment Call</a></div>
-    <div class="share-row"><span class="share-label">Share the assessment (not your responses)</span>
+ <section class="scores"><p class="kicker">${v.ranks ? 'Most natural responses' : 'Focus responses'}</p>
+ ${scores.map(([key,n],i)=>`<div class="score">${icons[i+4]}<strong>${esc(key)}</strong><span><i style="width:${n*100/9}%"></i></span><b>${n} <small>/ 9</small></b></div>`).join('')}
+ ${v.ranks ? `<details><summary>How you ranked all responses</summary><table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th></tr></thead><tbody>${v.ranks.map(([k,...nums])=>`<tr><th>${k}</th>${nums.map(n=>'<td>'+n+'</td>').join('')}</tr>`).join('')}</tbody></table>
+ <p>Your focus reflects your Most selections. The remaining response in each situation falls in the middle. Least means less natural among these options. Think of a recent decision. What might you have seen if you had started with a perspective you ranked last?</p></details>` : ''}</section></div></div>
+ <div class="insights"><p class="kicker assessment-label">${newVersion ? 'The Leader’s Hidden Ceiling Assessment' : 'Leadership Center Assessment'}</p>
+ <div class="cards">${v.sections.slice(0,3).map(([h,t],i)=>`<article>${icons[i]}<h2>${esc(h)}</h2><p>${esc(t)}</p></article>`).join('')}</div>
+ <p class="note">${esc(v.limitation)}</p>
+ <section class="reflection"><div class="row">${icons[3]}<p class="kicker">${esc(prompt)}</p></div><h2>${esc(question)}</h2><p>${esc(v.next)}</p></section>
+ <div class="next"><article class="guide"><img src="/assets/images/hidden-ceiling-guide.webp" alt=""><div><h2>${esc(guide.label)}</h2><p>Three practical shifts to try in your next leadership conversation.</p><a class="button pdf" href="${esc(guide.url)}" download>Download guide (PDF) ↓</a></div></article>
+ <article class="gold"><h2>Explore your next step</h2><p>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p><a class="button" href="${esc(calendly)}" id="results-calendly-btn" target="_blank" rel="noopener noreferrer">Schedule an Alignment Call →</a></article></div>
+    <div class="result-links"><div class="actions"><span class="share-label">Share the assessment (not your responses)</span>
       <a href="https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}" target="_blank" rel="noopener noreferrer" class="share-btn share-btn-linkedin">LinkedIn</a>
       <a href="https://twitter.com/intent/tweet?text=${shareText}&amp;url=${shareUrl}" target="_blank" rel="noopener noreferrer" class="share-btn share-btn-x">Share on X</a>
       <button class="share-btn share-btn-copy" id="copy-link-btn">Copy Assessment Link</button><span id="copy-status" role="status"></span>
     </div>
-    <p class="retake-link"><a href="/leaders-hidden-ceiling.html">Retake the assessment</a></p>`;
-  if (v.ranks) {
-    const phone = matchMedia('(max-width:640px)');
-    const metric = container.querySelector('.result-score-metric');
-    const scoresGrid = container.querySelector('.score-grid');
-    const table = container.querySelector('table').closest('section');
-    const insight = table.nextElementSibling;
-    const details = document.createElement('details');
-    details.className = 'hc-rankings';
-    const summary = document.createElement('summary');
-    summary.textContent = 'View scores and response rankings';
-    details.append(summary);
-    function layoutResults() {
-      if (phone.matches) {
-        insight.after(details);
-        details.append(metric,scoresGrid,table);
-      } else if (details.isConnected) {
-        insight.before(metric,scoresGrid,table);
-        details.remove();
-      }
-    }
-    layoutResults();
-    phone.addEventListener('change',layoutResults);
-  }
+    <p class="retake-link"><a href="/leaders-hidden-ceiling.html">Retake the assessment</a></p></div></div>`;
   document.getElementById('results-loading').style.display = 'none';
   container.style.display = 'block';
-  container.querySelector('h1').setAttribute('tabindex','-1');
-  container.querySelector('h1').focus();
   document.getElementById('copy-link-btn').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(decodeURIComponent(shareUrl));

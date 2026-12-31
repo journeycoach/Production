@@ -1,0 +1,88 @@
+body { background: #fdfbf7; }
+body .navbar { background: #143c35; }
+.results-wrap { padding-top: 84px; }
+.error-state { text-align: center; padding: 5rem 1rem; }
+#results-content {
+  --forest: #143c35;
+  color: #394a45;
+  font: 15px/1.55 Inter, Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+#results-content .email-confirm { margin-top: 12px; font-size: 14px; }
+#results-content .insights, #results-content .wrap { max-width:1120px; width:92%; margin:auto }
+#results-content .row, #results-content .score, #results-content .actions, #results-content summary, #results-content .result-links { display:flex; align-items:center; gap:12px }
+#results-content summary, #results-content .result-links { justify-content:space-between }
+#results-content p { font:inherit; color:inherit }
+#results-content h1, #results-content h2, #results-content .cards h2, #results-content p { margin:0 }
+#results-content h1, #results-content h2, #results-content .cards h2 { color:var(--forest) }
+#results-content h1, #results-content h2 { font:700 29px/1.18 'Playfair Display',Georgia,serif; text-wrap:balance }
+#results-content h1 { font-size:clamp(36px,4vw,54px); margin:7px 0 }
+#results-content .cards h2 { font:600 17px/1.35 Inter,Arial; margin:10px 0 }
+#results-content .kicker { font-size:12px; text-transform:uppercase; letter-spacing:1.7px; color:#845f2c; font-weight:600 }
+#results-content .focus-banner { background:linear-gradient(115deg,#f3ebdc,#fcfaf4 60%,#f2ebdc); border-bottom:1px solid #e9e0d2 }
+#results-content .wrap { display:grid; grid-template-columns:1.35fr 1fr; gap:6%; align-items:center; padding:36px 0 }
+#results-content .sub { font:italic 24px/1.3 Georgia; color:#4a6258 }
+#results-content .detail { margin:16px 0 0; max-width:530px }
+#results-content .scores, #results-content article { background:white; border:1px solid #e8dfd3; box-shadow:0 5px 16px #41341f08; border-radius:12px; padding:22px }
+#results-content .scores { border-top:4px solid #c5a065; padding:18px 22px }
+#results-content .score { margin:13px 0; gap:10px; color:var(--forest); font-size:14px }
+#results-content .score strong { width:50px }
+#results-content .score span { flex:1; background:#f1ece3; border-radius:6px; overflow:hidden }
+#results-content .score i { display:block; height:9px; background:#347365; border-radius:6px }
+#results-content .score b { font-size:16px }
+#results-content .score small { font-size:13px; font-weight:400 }
+#results-content svg { color:#ac7d38; width:26px; height:26px; flex:none }
+#results-content .score svg { width:20px; height:20px }
+#results-content summary { cursor:pointer; color:#215248; border-top:1px solid #eae3da; padding:12px 0 0; list-style:none; font-size:14px; font-weight:600 }
+#results-content summary::-webkit-details-marker { display:none }
+#results-content summary:after { content:'+'; font-size:20px; line-height:1 }
+#results-content details[open] summary:after { content:'−' }
+#results-content table { width:100%; font-size:14px; text-align:center; border-collapse:collapse; margin:12px 0 }
+#results-content th, #results-content td { padding:6px 3px }
+#results-content thead { background:var(--forest); color:white }
+#results-content tbody tr { border-bottom:1px solid #eee }
+#results-content details p, #results-content .note, #results-content .result-links { font-size:13px; color:#566660 }
+#results-content .assessment-label { margin:28px 0 16px }
+#results-content .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px }
+#results-content .note { margin:12px 0 24px }
+#results-content .reflection { border-left:4px solid #be9555; background:#f6efe1; padding:24px 32px; margin-bottom:24px; border-radius:0 10px 10px 0 }
+#results-content .reflection h2 { font:italic 25px/1.35 Georgia; margin:10px 0; max-width:900px }
+#results-content .reflection p:last-child { max-width:900px }
+#results-content .next { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+#results-content .next article { display:flex; flex-direction:column; align-items:flex-start; justify-content:center }
+#results-content .next h2 { font-size:24px; margin-bottom:10px }
+#results-content .next .gold { background:var(--forest); color:#f5f5ed }
+#results-content .gold h2 { color:white }
+#results-content .next p { margin-bottom:18px }
+#results-content .button { display:inline-block; border:0; border-radius:6px; padding:13px 18px; color:#16392f; background:#d5ad6e; font:600 15px Inter; text-decoration:none; cursor:pointer }
+#results-content .button:hover { filter:brightness(1.07) }
+#results-content .pdf { background:#1b5146; color:white }
+#results-content .next article.guide { flex-direction:row; align-items:center; gap:18px }
+#results-content .guide img { width:105px; mix-blend-mode:multiply; transform:rotate(-5deg) }
+#results-content .result-links { padding:22px 0 36px; flex-wrap:wrap }
+#results-content .result-links button, #results-content .result-links a { border:none; background:none; color:#265447; text-decoration:underline; cursor:pointer; font:inherit; padding:8px 0 }
+#results-content .actions { flex-wrap:wrap }
+
+@media(max-width:900px) {
+#results-content .cards, #results-content .next { grid-template-columns:1fr }
+#results-content .cards article { padding:16px }
+#results-content .cards svg { float:left; margin:0 12px 6px 0 }
+#results-content .cards h2 { margin:0 0 10px }
+#results-content .wrap { gap:18px; grid-template-columns:1fr 1fr }
+#results-content .next article.guide { justify-content:start }
+}
+@media(max-width:700px) {
+#results-content .wrap { grid-template-columns:1fr; padding:24px 0 }
+#results-content .sub { font-size:21px }
+#results-content .scores { padding:15px }
+#results-content .assessment-label { margin:20px 0 12px }
+#results-content .reflection, #results-content article { padding:18px }
+#results-content .reflection h2 { font-size:22px }
+#results-content .guide img { width:65px }
+#results-content .next article.guide { gap:12px }
+#results-content .button { padding:12px; font-size:14px }
+#results-content .cards { gap:10px }
+#results-content .result-links { display:block }
+#results-content .actions { gap:16px }
+#results-content h1 { font-size:34px }
+}
