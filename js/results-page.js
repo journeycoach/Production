@@ -1,5 +1,5 @@
-import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=14';
-import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=15';
+import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=16';
+import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=18';
 
 const icons = [
   `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>`,
@@ -13,7 +13,10 @@ const icons = [
 
 const FALLBACK_CALENDLY_URL = 'https://calendly.com/johnpaine/alignment-call';
 function session(key) { try { return sessionStorage.getItem(key) || ''; } catch { return ''; } }
-function error() {
+function error(unavailable = false) {
+  document.getElementById('results-reason').textContent = unavailable
+    ? 'We couldn’t reach your results. Check your connection and try again. You don’t need to retake the assessment.'
+    : 'This private link is incomplete or has expired. Try the original link or contact John for help.';
   document.getElementById('results-loading').style.display = 'none';
   document.getElementById('results-error').style.display = 'block';
 }
@@ -24,12 +27,14 @@ async function init() {
   if (!tok) return error();
   const newVersion = params.get('v') === '2';
   let result, calendly = FALLBACK_CALENDLY_URL;
+  const controller = new AbortController();
+  const timeout = setTimeout(()=>controller.abort(),15000);
   try {
     const query = newVersion
       ? new URLSearchParams({ action: 'verify_result_v2', token: tok })
       : new URLSearchParams({ action: 'verify_result', center: params.get('center') || '', sh: params.get('sh') || '', sd: params.get('sd') || '', sa: params.get('sa') || '', token: tok });
-    const response = await fetch('/api/contact?' + query, { cache: 'no-store' });
-    if (!response.ok) return error();
+    const response = await fetch('/api/contact?' + query, { cache: 'no-store', signal:controller.signal });
+    if (!response.ok) return error(true);
     const verified = await response.json();
     if (!verified.valid) return error();
     if (newVersion) {
@@ -41,7 +46,7 @@ async function init() {
       result = { scores };
     }
     calendly = verified.calendly_url || calendly;
-  } catch { return error(); }
+  } catch { return error(true); } finally { clearTimeout(timeout); }
 
   const v = resultView(result);
   const ownResult = newVersion && session('hc_result_token') === tok;
@@ -69,6 +74,7 @@ async function init() {
  <div class="focus-banner"><div class="wrap">
  <div><p class="kicker">${name ? esc(name) + '’s' : 'Your'} leadership focus</p><h1>${esc(focus)}</h1><p class="sub">${esc(subtitle)}</p><p class="detail">${esc(v.focus.detail)}</p>
     ${emailSent ? '<p class="email-confirm">Your results have been emailed. Check your inbox.</p>' : ownResult ? '<p class="email-confirm">An automatic email was not confirmed. Your result and guide links are available on this page.</p>' : ''}
+    ${ownResult ? '<p class="detail">Keep this link private. It works for 30 days after submission.</p>' : ''}
     ${!newVersion ? '<p class="detail">These counts come from the earlier nine questions. The reflections below use the revised wording.</p>' : ''}
     </div>
  <section class="scores"><p class="kicker">${v.focus.weighted ? 'Share of 27 points' : v.ranks ? 'Most natural responses' : 'Focus responses'}</p>
@@ -81,8 +87,14 @@ async function init() {
  <div class="cards">${v.sections.slice(0,3).map(([h,t],i)=>`<article>${icons[i]}<h2>${esc(h)}</h2><p>${esc(t)}</p></article>`).join('')}</div>
  <p class="note">${esc(v.limitation)}</p>
  ${insights(false)}
- <section class="reflection"><div class="row">${icons[3]}<p class="kicker">${esc(prompt)}</p></div><h2>${esc(question)}</h2><p>${esc(v.next)}</p></section>
- <div class="next"><article class="guide"><img src="/assets/images/hidden-ceiling-guide.webp" alt=""><div><h2>${esc(guide.label)}</h2><p>Three practical shifts to try in your next leadership conversation.</p><a class="button pdf" href="${esc(guide.url)}" download>Download guide (PDF) ↓</a></div></article>
+ <section class="reflection"><div class="row">${icons[3]}<p class="kicker">${esc(prompt)}</p></div><h2>${esc(question)}</h2></section>
+ <div class="observations contrast"><article>
+   <h2>${esc(v.stretch.title)}</h2><p>${esc(v.stretch.practice)}</p>
+   ${v.stretch.cue ? `<p style="margin-top:10px">${esc(v.stretch.cue)}</p>` : ''}
+   <p class="invitation">${esc(v.stretch.prompt)}</p>
+ </article></div>
+ <p class="note">${esc(v.next)}</p>
+ <div class="next"><article class="guide"><img src="/assets/images/hidden-ceiling-guide.webp" alt=""><div><h2>${esc(guide.label)}</h2><p>Three practices and a seven-day worksheet for your leadership stretch.</p><a class="button pdf" href="${esc(guide.url)}" download>Download guide (PDF) ↓</a></div></article>
  <article class="gold"><h2>Explore your next step</h2><p>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p><a class="button" href="${esc(calendly)}" id="results-calendly-btn" target="_blank" rel="noopener noreferrer">Schedule an Alignment Call →</a></article></div>
     <div class="result-links"><div class="actions"><span class="share-label">Share the assessment (not your responses)</span>
       <a href="https://www.linkedin.com/sharing/share-offsite/?url=${shareUrl}" target="_blank" rel="noopener noreferrer" class="share-btn share-btn-linkedin">LinkedIn</a>
@@ -113,12 +125,9 @@ async function init() {
   const btn = document.getElementById('results-calendly-btn');
   try {
     const url = new URL(calendly);
-    if (name) url.searchParams.set('name', name);
-    if (email) url.searchParams.set('email', email);
-    url.searchParams.set('a1', `Leadership focus responses: ${v.focus.counts}`);
     url.searchParams.set('utm_source', 'assessment');
     url.searchParams.set('utm_medium', 'results_page');
-    url.searchParams.set('utm_campaign', v.focus.center);
+    url.searchParams.set('utm_campaign', 'hidden-ceiling');
     if (clickToken) url.searchParams.set('utm_content', 'lhc-' + clickToken.split('.')[0]);
     btn.href = url.toString();
   } catch {}

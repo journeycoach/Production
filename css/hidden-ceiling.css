@@ -91,3 +91,10 @@
     .hc-ranks button { font-size:clamp(13px,3.7vw,14px); padding:5px 2px }
     .hc-btn { padding:14px 10px }
 }
+
+body footer p, body footer a, body footer nav a {color:#485c55 !important}
+body footer p a, body footer a:hover, body footer a:focus {text-decoration:underline !important}
+
+#hc-clear {display:block;margin:18px auto 0;border:0;background:none;text-decoration:underline;font:inherit;font-size:14px;color:#38594e;cursor:pointer;padding:12px}
+#hc-clear[hidden] {display:none}
+#hc-restore-no {color:#234c40!important;border:1px solid #53796b!important}

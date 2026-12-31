@@ -93,3 +93,12 @@ body .navbar { background: #143c35; }
 #results-content .observations .invitation { margin-top:12px; font:italic 19px/1.4 Georgia,serif; color:var(--forest); }
 
 #results-content .contrast article { border-left:4px solid #347365; background:#e9f2ed }
+
+body footer p, body footer a, body footer nav a {color:#485c55 !important}
+body footer p a, body footer a:hover, body footer a:focus {text-decoration:underline !important}
+
+#results-error {max-width:580px;margin:auto;color:#28493e}
+#results-error h1 {font:700 36px Georgia,serif}
+#results-error p {margin:18px auto;line-height:1.6}
+#results-error a {color:#185143;text-decoration:underline}
+#results-error button {background:#164737;border:0;border-radius:7px;color:white;font:600 16px Inter,sans-serif;padding:14px 19px;cursor:pointer}

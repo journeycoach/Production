@@ -20,7 +20,7 @@
     <link rel="icon" type="image/x-icon" href="/assets/icons/favicon.ico">
     <link rel="icon" type="image/png" href="/assets/images/favicon.png">
     <link rel="apple-touch-icon" href="/assets/images/favicon.png">
-    <link rel="stylesheet" href="css/results.css?v=3">
+    <link rel="stylesheet" href="css/results.css?v=4">
 </head>
 <body>
     <div class="loader-wrapper"><div class="breathing-circle"></div></div>
@@ -51,8 +51,11 @@
             </div>
             <div id="results-content" style="display:none;"></div>
             <div id="results-error" class="error-state" style="display:none;">
-                <p>We couldn't load your results. The link may be invalid or expired.</p>
-                <a href="/leaders-hidden-ceiling.html" class="btn-primary">Take the Assessment</a>
+                <h1>Let’s find your results</h1>
+                <p id="results-reason" role="alert"></p>
+                <button type="button" onclick="location.reload()">Try loading my results again</button>
+                <p>Check your inbox and spam folder for your results and guide.</p>
+                <a href="/#contact">Contact John for help</a> · <a href="/leaders-hidden-ceiling.html">Start a new assessment</a>
             </div>
         </div>
     </main>
@@ -66,6 +69,6 @@
     <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
     <script src="js/main.js?v=7" defer></script>
     <script src="js/nav.js?v=12" defer></script>
-    <script type="module" src="js/results-page.js?v=20"></script>
+    <script type="module" src="js/results-page.js?v=23"></script>
 </body>
 </html>

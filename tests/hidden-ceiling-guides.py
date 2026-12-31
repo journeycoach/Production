@@ -42,7 +42,7 @@ practice = {
 }
 icons=re.findall('<svg .*?</svg>',(root/'js/results-page.js').read_text())
 def page(i,body):
- return f'''<section><header><img src="assets/images/logo-160.webp">Your Journey Coach<small>The Leader’s Hidden Ceiling Assessment</small></header>{body}<footer>John Paine · Executive Coach<a href="https://www.journeycoach.co/">journeycoach.co</a>0{i} / 02</footer></section>'''
+ return f'''<section><header><img src="assets/images/logo-160.webp">Your Journey Coach<small>The Leader’s Hidden Ceiling Assessment</small></header>{body}<footer>John Paine · Executive Coach<a href="https://www.journeycoach.co/">journeycoach.co</a>0{i} / 03</footer></section>'''
 def card(icon,h,p):
  return f'<article><aside>{icon}</aside><div><h2>{h}</h2>{p}</div></article>'
 css="""@page{size:letter;margin:0}*{box-sizing:border-box}body{margin:0;font:11.5pt/1.5 Inter;color:#394a45}section{width:612pt;height:792pt;position:relative;background:#fdfbf7;break-after:page}
@@ -79,6 +79,17 @@ def guide(v):
     s=f'<meta charset="utf-8"><base href="{root.as_uri()}/"><title>{focus} | The Leader’s Hidden Ceiling</title><link rel="stylesheet" href="css/fonts.css"><style>{style}</style>'
     s+=page(1,f'<figure><b>Your leadership focus</b><h1>{focus}</h1><em>{subtitle}</em><aside>{symbols}</aside></figure><main>'+''.join(card(icons[i],*x) for i,x in enumerate(v['sections'][:3]))+f"<p>{v['limitation']}</p><blockquote><b>{icons[3]}{v['sections'][3][0]}</b><em>{v['sections'][3][1]}</em></blockquote><div class='method'><b>How the current assessment is scored</b>{v['scoring']} {v['rule']}<br>{v['sharesNote']}</div></main>")
     s+=page(2,f'<figure><b>{focus} &nbsp; / &nbsp; Leadership practice</b><h3>Three shifts to try</h3>Compare your overall focus with what you chose under pressure. What changed? Try one practice below this week.</figure><main>'+''.join(card('0'+str(i),*x) for i,x in enumerate(practice[center],1))+f'''<b>One step I’ll take this week</b><hr><hr><div style="margin-top:16pt"><h2>After the conversation</h2>{v['next']}</div><address><div><h2>Explore your next step</h2>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</div><a href="https://calendly.com/johnpaine/alignment-call">Schedule an Alignment Call →</a></address></main>''')
+    stretch = v['stretch']
+    s+=page(3,f'''<figure><b>{focus} &nbsp; / &nbsp; Seven-day experiment</b><h3>{stretch['title']}</h3>{stretch['practice']}</figure>
+    <main>
+    <blockquote style="background:#e9f2ed;border-color:#347365"><b>Keep this question in mind</b><em>{stretch['prompt']}</em></blockquote>
+    <div style="margin-top:20pt"><b>Day 1 &nbsp; / &nbsp; Choose a moment</b>
+    Which decision or conversation will give you a chance to try this? <hr><hr></div>
+    <div style="margin-top:20pt"><b>Days 2 to 6 &nbsp; / &nbsp; Try it twice</b>
+    What did you notice the first time? What shifted when you tried again under pressure?<hr><hr><hr></div>
+    <div style="margin-top:20pt"><b>Day 7 &nbsp; / &nbsp; Look back</b>
+    Revisit the question above. What will you carry into your next conversation?<hr><hr><hr></div>
+    </main>''')
     return s
 
 # Print to a temporary directory and validate the whole set before replacing guides.
@@ -111,11 +122,17 @@ const { pathToFileURL } = require('node:url');
 """, folder, str(len(views))],check=True,cwd=root)
     for i,v in enumerate(views):
         pages = PdfReader(tmp/f'{i}.pdf').pages
-        assert len(pages)==2 and pages[1].get('/Annots')
+        assert len(pages)==3 and pages[1].get('/Annots')
         text = ''.join(''.join(p.extract_text().replace('ʼ','’') for p in pages).split())
-        for copy in [*v['focus']['title'].split(' · '),v['next'],v['limitation'],v['scoring'],v['rule'],v['sharesNote'],
+        for copy in [v['stretch']['title'],v['stretch']['practice'],v['stretch']['prompt'],*v['focus']['title'].split(' · '),v['next'],v['limitation'],v['scoring'],v['rule'],v['sharesNote'],
                      *[body for _,body in v['sections']+practice[v['focus']['center']]]]:
             assert ''.join(copy.split()) in text, copy
     for i,v in enumerate(views):
-        (root/v['guides'][0]['url'].lstrip('/')).write_bytes((tmp/f'{i}.pdf').read_bytes())
+        (root/v['guides'][0]['url'].split('?')[0].lstrip('/')).write_bytes((tmp/f'{i}.pdf').read_bytes())
         print(v['focus']['title'])
+
+# Refresh the release identifier for cached PDFs, including links in results emails.
+import hashlib
+core = root/'js/hidden-ceiling-core.js'
+digest = hashlib.sha256(b''.join(f.read_bytes() for f in sorted((root/'assets/downloads').glob('hidden_ceiling_*.pdf')))).hexdigest()[:12]
+core.write_text(re.sub("const guideRevision = '[a-f0-9]+';", f"const guideRevision = '{digest}';", core.read_text()))

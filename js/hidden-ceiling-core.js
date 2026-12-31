@@ -149,6 +149,8 @@ const guideFiles = {
   head_heart: 'blended_head_heart_leader', head_action: 'blended_head_action_leader', heart_action: 'blended_heart_action_leader',
   inconclusive: 'head_heart_action'
 };
+// Bump with every guide release. The generator refreshes this revision.
+const guideRevision = 'f8bd85540038';
 export function getGuide(center, order = centers) {
   if (!guideFiles[center]) return null;
   const canonical = center === 'inconclusive' ? centers : center.split('_');
@@ -156,5 +158,5 @@ export function getGuide(center, order = centers) {
   const key = selected.join('_');
   const file = key === canonical.join('_') ? guideFiles[center] :
     selected.length === 2 ? 'blended_' + key + '_leader' : key;
-  return { url: '/assets/downloads/hidden_ceiling_'+file+'.pdf', label: selected.map(k=>names[k]).join(' + ') + ' leadership guide' };
+  return { url: '/assets/downloads/hidden_ceiling_'+file+'.pdf?v='+guideRevision, label: selected.map(k=>names[k]).join(' + ') + ' leadership guide' };
 }

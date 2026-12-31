@@ -1,5 +1,5 @@
-import { completeRanking } from './hidden-ceiling-core.js?v=14';
-import { escapeHtml } from './hidden-ceiling-presentation.js?v=15';
+import { completeRanking } from './hidden-ceiling-core.js?v=15';
+import { escapeHtml } from './hidden-ceiling-presentation.js?v=17';
 
 export function rankingCards(q) {
     return q.options.map(({text}, i) => `
@@ -28,10 +28,11 @@ export function bindRanking(container, q, pick, onChange) {
         b.onclick = () => {
             const {kind,index} = b.dataset;
             const other = kind === 'most' ? 'least' : 'most';
+            const changed = pick[kind] != null || pick[other] === Number(index);
             if (pick[other] === Number(index)) delete pick[other];
             if (pick[kind] === Number(index)) delete pick[kind];
             else pick[kind] = Number(index);
-            onChange(refresh());
+            onChange(refresh(),changed);
         };
     });
     return refresh();

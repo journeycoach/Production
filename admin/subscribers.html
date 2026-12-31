@@ -16,6 +16,21 @@
     #lhc-funnel div {padding:16px;border-radius:10px;background:var(--admin-card-bg-soft);border:1px solid var(--admin-border)}
     #lhc-funnel strong {display:block;font-size:1.8rem;color:var(--admin-accent);margin-top:6px}
     #lhc-funnel small {display:block;color:var(--admin-muted)}
+    #lhc-performance {margin:24px 0 32px; border-block:1px solid var(--admin-border);padding:22px 0}
+    #lhc-performance h3 {font-size:1.25rem;margin:0 0 8px}
+    #lhc-performance p {font-size:0.88rem;line-height:1.55;margin:8px 0}
+    #lhc-performance summary {cursor:pointer;line-height:1.45}
+    #lhc-timing {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:16px;margin:20px 0}
+    #lhc-timing strong {display:block;font-size:1.45rem;margin-top:6px}
+    #lhc-timing div {font-size:.85rem;padding-left:12px;border-left:3px solid var(--admin-accent)}
+    #lhc-performance table {font-size:.86rem;min-width:830px;width:100%;font-variant-numeric:tabular-nums}
+    #lhc-performance :is(th,td) {padding:12px 9px;text-align:right;white-space:nowrap;color:var(--admin-text)}
+    #lhc-performance :is(th,td):first-child {text-align:left;white-space:normal;width:26%}
+    #lhc-performance td details {max-width:330px}
+    #lhc-performance .hc-time {display:inline-block;vertical-align:middle;margin-right:9px;width:60px;height:6px;background:var(--admin-border);border-radius:5px;overflow:hidden}
+    #lhc-performance .hc-time i {display:block;height:100%;background:var(--admin-accent)}
+    #lhc-performance td b {font-weight:600}
+    #lhc-performance td small {display:inline-block;min-width:48px;font-size:.82rem}
     #lhc-distribution div { padding:12px; border:1px solid var(--admin-border);border-radius:10px; }
     #lhc-distribution strong { font-size:1.4rem;color:var(--admin-accent); }
     #lhc-rows td { vertical-align:top; padding:12px; border-bottom:1px solid var(--admin-border); }
@@ -301,6 +316,13 @@
             <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
             <option value="90">Last 90 days</option><option value="365">Last 365 days</option>
           </select>
+          <select class="form-control" style="width:auto;max-width:100%" id="lhc-version" aria-label="Scoring version">
+            <option value="hc-5">Current · hc-5 · Weighted with separation</option>
+            <option value="">All versions</option>
+            <option value="hc-4">hc-4 · Weighted pilot</option>
+            <option value="hc-3">hc-3 · Most only</option>
+            <option value="hc-2">hc-2 · Most only</option>
+          </select>
           <span id="lhc-scope"></span>
         </div>
         <div id="lhc-funnel" aria-live="polite"></div>
@@ -308,17 +330,20 @@
           <p>Includes attempts started with analytics consent in the selected period and scoring version, from the day tracking begins. Returning to a saved attempt counts once. Completion rate is the share of those starts that reached a saved result.</p>
           <p>PDF clicks count the first download click on the original browser’s results page per completed attempt. Direct email links and file saves are outside this count. The participant filters below don’t change these totals.</p>
         </details>
+        <div role="region" id="lhc-performance" aria-labelledby="lhc-performance-title">
+          <h3 id="lhc-performance-title">Question Performance</h3>
+          <div id="lhc-performance-data"></div>
+          <details style="margin-top:16px"><summary>How to read these numbers</summary>
+            <p>Only attempts tracked with analytics consent since question tracking began are included. The period and scoring version above apply here. Participant filters do not apply.</p>
+            <p>Time includes visible question time and revisits. It pauses after 60 seconds without interaction and excludes contact entry and submission. Completion times use finished assessments. Question times use attempts that advanced past that question or submitted question nine.</p>
+            <p>Abandoned means unfinished after 48 hours of inactivity, attributed to the last question seen. The percentage uses everyone who reached that question. A later completion removes the drop-off. Interrupted connections can leave gaps.</p>
+            <p>Changed means a previous choice was replaced or cleared. Revisited means returning after leaving a question. Resumed means continuing a saved draft. Each attempt counts once per measure, even after multiple changes.</p>
+          </details>
+        </div>
         <h3>Participant records · All dates</h3>
         <p>Each attempt is listed separately. Select a name to see ranked answers. Only the results email is sent.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <input class="form-control" style="flex:1;min-width:180px" type="search" id="lhc-search" aria-label="Search name, email or source" placeholder="Name, email or source">
-          <select class="form-control" style="width:auto" id="lhc-version" aria-label="Scoring version">
-            <option value="hc-5">Current · hc-5 · Weighted with separation</option>
-            <option value="">All versions</option>
-            <option value="hc-4">hc-4 · Weighted pilot</option>
-            <option value="hc-3">hc-3 · Most only</option>
-            <option value="hc-2">hc-2 · Most only</option>
-          </select>
           <select class="form-control" style="width:auto" id="lhc-pattern" aria-label="Answer positions"><option value="">All response patterns</option><option value="same">Same positions throughout</option><option value="varied">Varied positions</option></select>
           <select class="form-control" style="width:auto" id="lhc-outcome" aria-label="Outcome"><option value="">All outcomes</option></select>
           <button class="btn btn-secondary" id="lhc-refresh">Refresh</button>
@@ -1156,7 +1181,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="js/admin.js?v=subscriber-nav-1"></script>
-  <script src="js/leader-assessments.js?v=7"></script>
+  <script src="js/leader-assessments.js?v=9"></script>
   <script>
     requireAdminAuth();
 

@@ -53,9 +53,13 @@ for(let n=0;n<3**9;n++){
   seen.add(result.center);
   const mail=buildResultEmail('<John>',result);
   assert.match(mail,/&lt;John&gt;/);
+  for(const line of Object.values(view.stretch)) {
+    assert.ok(mail.includes(line) && sectionsHtml(view).includes(line));
+  }
+  assert.ok(view.stretch.practice && view.stretch.prompt.endsWith('?'));
   assert.equal(view.sections.length,4);
   assert.equal(view.points.reduce((a,b)=>a+b),27);
-  assert.ok(view.rule && mail.includes(view.rule) && mail.includes(view.scoring) && mail.includes(view.sharesNote));
+  assert.ok(view.rule && !mail.includes(view.rule) && !mail.includes(view.scoring) && !mail.includes(view.sharesNote) && !mail.includes('Why this result?'));
   assert.ok(mail.includes('<th scope="col" style="padding:10px 3px">Points</th>'));
   for (const [title,copy] of view.sections) {
     assert.ok(mail.includes(title) && sectionsHtml(view).includes(title));
@@ -64,10 +68,10 @@ for(let n=0;n<3**9;n++){
   assert.match(view.sections[3][1],/\?$/);
   assert.doesNotMatch(mail,/confidence|you reported|past 90 days|recurring ceiling|diagnos/i);
   assert.equal(view.guides.length,1);
-  assert.deepEqual(mail.match(/\/assets\/downloads\/[^"]+\.pdf/g),[view.guides[0].url]);
+  assert.deepEqual(mail.match(/\/assets\/downloads\/[^"]+\.pdf\?v=[a-f0-9]+/g),[view.guides[0].url]);
   if(result.center==='inconclusive'){
     assert.equal(view.guides[0].label,view.label+' leadership guide');
-    assert.ok(view.guides[0].url.endsWith(expectedOrder.join('_')+'.pdf'));
+    assert.ok(view.guides[0].url.split('?')[0].endsWith(expectedOrder.join('_')+'.pdf'));
   }
   for(const g of view.guides) assert.ok(fs.existsSync(new URL('..'+g.url,import.meta.url)));
 }
@@ -164,3 +168,10 @@ assert.ok(buildResultEmail('Alex',comparison).includes(preview.observations[0].t
 assert.equal(resultView({...comparison,scores:{action:9,heart:9,head:9}}).observations[0].contrast,false);
 assert.equal(resultView({...comparison,pressureScores:{head:0,heart:3,action:0}}).observations[0].contrast,false);
 console.log('PASS ordered titles, 15 PDF variants and pressure contrast.');
+
+const evenResult={scores:{head:9,heart:9,action:9},mostScores:{head:3,heart:3,action:3},leastScores:{head:3,heart:3,action:3}};
+assert.match(resultView(evenResult).observations[0].text,/all three centers/);
+assert.match(resultView({scores:{head:8,heart:9,action:10},mostScores:{head:3,heart:4,action:2},leastScores:{head:4,heart:4,action:1}}).observations.find(o=>o.kind==='least').text,/Head and Heart/);
+assert.equal(openResult(sealResult(sample,secret,Date.now()-31*86400000),secret),null);
+assert.deepEqual(openResult(sealResult(sample,secret,Date.now()-29*86400000),secret),sample);
+console.log('PASS mixed ties, versioned guides and private link lifetime');

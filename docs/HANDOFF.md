@@ -4,6 +4,11 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-31 · Codex, Hidden Ceiling launch updates
+
+- Release includes Phase 1 submission and recovery improvements, consent-based Question Performance, admin reporting, shorter results emails and Your Leadership Stretch across seven profiles and 15 ordered PDFs. Historical attempts have no timing backfill.
+- Verified locally with scoring, route, PostgreSQL activity and admin tests, desktop and phone result/email checks, and PDF rendering. Publishing this release to main and Vercel together. No live participant submissions or outbound test messages planned.
+
 ## 2026-12-31 · Codex, Hidden Ceiling ordered reports and activity metrics live
 
 - Published 7b54462 to GitHub and Vercel. Scores now order participant reports and 15 guide variants across seven outcomes. Added pressure comparisons and simplified the introduction.

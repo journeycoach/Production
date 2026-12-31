@@ -1,8 +1,9 @@
+import {validActivity,storeActivity} from '../api/_hidden-ceiling-activity.js';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
-import { ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from '../js/hidden-ceiling-core.js';
+import { getGuide, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from '../js/hidden-ceiling-core.js';
 import { buildResultEmail } from '../js/hidden-ceiling-presentation.js';
 import { sealResult, openResult } from '../api/_hidden-ceiling-result.js';
 const source=fs.readFileSync(new URL('../api/contact.js',import.meta.url),'utf8')
@@ -10,7 +11,7 @@ const source=fs.readFileSync(new URL('../api/contact.js',import.meta.url),'utf8'
 const metrics=[];let failMetrics=false;
 let updates=[],storageFailure=false,writes=[],emails=[],captchaCalls=0, emailFailure=false, captchaValid=true;
 const context=vm.createContext({
-  console:{warn(){},error(){},log(){}}, crypto, Buffer, URL, URLSearchParams, VERSION, ASSESSMENT_FORM, configSignature, scoreAssessment, buildResultEmail, sealResult, openResult,
+  validActivity,storeActivity,console:{warn(){},error(){},log(){}}, crypto, Buffer, URL, URLSearchParams, VERSION, ASSESSMENT_FORM, configSignature, scoreAssessment, buildResultEmail, sealResult, openResult,
   process:{env:{ADMIN_JWT_SECRET:'unit-test-key', RESEND_API_KEY:'mock', CALENDLY_URL:'https://example.com/call'}},
   runMigrations:async()=>{},
   sql:async (parts,...values)=>{
@@ -20,9 +21,16 @@ const context=vm.createContext({
       if(failMetrics)throw Error('metrics offline');
       metrics.push({query,values});return [];
     }
+    if(query.includes('FROM leader_assessments WHERE submission_id')){
+      const prior=writes.find(w=>w.values[8]===values[3]);
+      if(!prior)return [];
+      return [{id:prior.values[0],email_status:'sent',completed_at:new Date(),
+        matches:prior.values[2]===values[0] && prior.values[1]===values[1] && prior.values[5]===values[2]}];
+    }
     if(query.includes('INSERT INTO leader_assessments')){
+      if(values[8] && writes.some(w=>w.values[8]===values[8]))return [];
       if(storageFailure)throw Error('offline');
-      writes.push({query,values});return [];
+      writes.push({query,values});return [{id:values[0]}];
     }
     if(query.includes('UPDATE leader_assessments')){updates.push({query,values});return [{id:values.at(-1)}];}
     throw Error('Unexpected DB access: '+query);
@@ -91,7 +99,7 @@ const even=Object.fromEntries(ASSESSMENT_FORM.questions.map((q,i)=>[q.id,{most:q
 emailFailure=false;
 const tie=await request('POST',{...payload,answers:even});
 assert.equal(tie.body.result.center,'inconclusive');assert.equal(tie.body.emailSent,true);
-assert.deepEqual(emails.at(-1).html.match(/\/assets\/downloads\/[^"]+\.pdf/g),['/assets/downloads/hidden_ceiling_head_heart_action.pdf']);
+assert.deepEqual(emails.at(-1).html.match(/\/assets\/downloads\/[^"]+\.pdf\?v=[a-f0-9]+/g),[getGuide('inconclusive').url]);
 assert.equal(new Set(writes.map(w=>w.values[0])).size,3);
 assert.ok(updates.some(u=>u.values[1]==='failed'));
 assert.equal(metrics.length,metricCount);
@@ -102,3 +110,36 @@ storageFailure=true;
 assert.equal((await request('POST',{...payload,...tracking})).code,503);
 assert.equal(emails.length,4);assert.equal(metrics.length,metricCount);
 console.log('PASS: actual contact route with mocked CAPTCHA, database and email: invalid/stale answers rejected, focus-only copy, versioned storage, authenticated result, email failure and tie.');
+
+storageFailure=false;
+const retry={...payload,submissionId:crypto.randomUUID()};
+const countBefore=writes.length, sentBefore=emails.length;
+const pair=await Promise.all([request('POST',retry),request('POST',retry)]);
+for (const r of [...pair,await request('POST',retry)]) {
+  assert.equal(r.code,200);
+  assert.equal(openResult(r.body.resultToken,'unit-test-key').center,'heart');
+  assert.equal(r.body.clickToken.split('.')[0],writes.at(-1).values[0]);
+}
+assert.equal((await request('POST',{...retry,email:'different@example.invalid'})).code,409);
+assert.equal((await request('POST',{...retry,answers:even})).code,409);
+assert.equal(writes.length,countBefore+1);
+assert.equal(emails.length,sentBefore+1);
+console.log('PASS repeated and concurrent requests create one result and send one email.');
+
+const limits=[];
+context.sql=async(parts,...values)=>{
+  const query=parts.join('?');
+  if(query.includes('rate_limit_disabled'))return [];
+  if(query.includes('COUNT(*)'))return [{count:limits.shift()}];
+  return [];
+};
+async function rate(ip,person) {
+  limits.push(ip);
+  if(ip<120) limits.push(person);
+  return (await context.enforceSubmissionRateLimit({headers:{}},'hidden_ceiling','demo@example.invalid',
+    {maxPerHour:120,maxPerDayPerEmail:6})).allowed;
+}
+assert.equal(await rate(119,5),true);
+assert.equal(await rate(120,0),false);
+assert.equal(await rate(30,6),false);
+console.log('PASS shared network and individual email limits.');

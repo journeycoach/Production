@@ -1,6 +1,7 @@
-import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=8';
-import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=14';
-import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15';
+import { questionTimer } from './hidden-ceiling-activity.js?v=1';
+import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=10';
+import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=16';
+import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18';
 (function () {
     const ASSESSMENT_STEPS = [{ id: 'intro', type: 'intro', ...ASSESSMENT_FORM.intro }, ...ASSESSMENT_FORM.questions];
 
@@ -18,55 +19,113 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
 
     // A fresh ID per attempt, independent of identity and site visitor tracking.
     let analyticsAttempt = null;
+    let submissionId = crypto.randomUUID();
+    let resumeAt = 0;
+    let expiryTimer;
+    const progressLifetime = 48 * 60 * 60 * 1000;
+    const clearBtn = document.getElementById('hc-clear');
+    function scheduleExpiry(saved) {
+        clearTimeout(expiryTimer);
+        expiryTimer = setTimeout(() => {
+            try {
+                const current = JSON.parse(localStorage.getItem(HC_STORAGE_KEY));
+                if (current?.submissionId === saved.submissionId && current.expiresAt <= Date.now()) {
+                    clearProgress();
+                    if (!nextBtn.disabled) location.reload();
+                }
+            } catch {}
+        }, Math.max(0,saved.expiresAt-Date.now()));
+    }
     function trackedAttempt() {
         try {
             return window.yjcAnalyticsAllowed?.() && localStorage.getItem('yjc_analytics_consent') === 'granted'
                 ? analyticsAttempt : null;
         } catch { return null; }
     }
-    function recordStart() {
+    let timer=null, lastSent=0;
+    function report(event='progress') {
+        if (!timer || !trackedAttempt()) return;
+        const activity=timer.snapshot();
+        if (!activity.last) return;
+        const total=activity.questions.reduce((sum,q)=>sum+q.ms,0);
+        if (event==='heartbeat' && total===lastSent) return;
+        lastSent=total;
         try {
-            if (!window.yjcAnalyticsAllowed?.()) return;
-            analyticsAttempt ||= window.crypto.randomUUID();
-            if (!trackedAttempt()) { analyticsAttempt = null; return; }
-            fetch('/api/contact', {
-                method:'POST', keepalive:true, headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({action:'hc_metrics', event:'start', assessment_version:VERSION,
-                    analyticsConsent:true, analyticsAttempt})
-            }).catch(()=>{});
-        } catch { analyticsAttempt = null; }
+            const draft=JSON.parse(localStorage.getItem(HC_STORAGE_KEY));
+            if (draft?.submissionId===submissionId) {
+                draft.activity=activity;
+                localStorage.setItem(HC_STORAGE_KEY,JSON.stringify(draft));
+            }
+        } catch {}
+        fetch('/api/contact', {
+            method:'POST',keepalive:true,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({action:'hc_metrics',event:event==='start'?'start':'progress',
+                assessment_version:VERSION,analyticsConsent:true,analyticsAttempt,activity})
+        }).catch(()=>{});
     }
+    function enterQuestion(resuming=false) {
+        timer?.enter(state.stepIndex);
+        timer?.visible(!document.hidden && !nextBtn.disabled);
+        saveProgress();
+        report(!resuming && state.stepIndex===1 && lastSent===0?'start':'progress');
+    }
+    function startTimer(draft) {
+        if (!window.yjcAnalyticsAllowed?.()) return;
+        analyticsAttempt = draft?.analyticsAttempt || crypto.randomUUID();
+        if (!trackedAttempt()) { analyticsAttempt=null; return; }
+        // A draft started before question tracking can't provide a complete timing history.
+        if (!draft || draft.activity) {
+            try { timer=questionTimer(draft?.activity); } catch { timer=null; }
+        }
+    }
+    function stopTracking() { analyticsAttempt=null;timer=null; }
+    window.addEventListener('storage',e=>{
+        if (e.key==='yjc_analytics_consent' && !trackedAttempt()) stopTracking();
+    });
+    window.addEventListener('yjc-consent-change',()=>{ if(!trackedAttempt()) stopTracking(); });
+    for (const event of ['pointerdown','keydown','scroll']) window.addEventListener(event,()=>timer?.touch(),{passive:true});
+    document.addEventListener('visibilitychange',()=>{
+        timer?.visible(!document.hidden && !nextBtn.disabled);
+        if(document.hidden) report();
+    });
+    window.addEventListener('pagehide',()=>{ timer?.visible(false); report(); });
+    window.addEventListener('pageshow',()=>timer?.visible(!document.hidden && !nextBtn.disabled));
+    setInterval(()=>{if(timer && !document.hidden && state.stepIndex && !nextBtn.disabled) report('heartbeat');},30000);
 
     function saveProgress() {
+        const saved = {
+            submissionId, expiresAt:Date.now()+progressLifetime, stepIndex: state.stepIndex,
+            analyticsAttempt:trackedAttempt(), activity:trackedAttempt() && timer?.snapshot(), answers:state.answers, configSig:configSignature()
+        };
+        clearBtn.hidden = false;
         try {
-            localStorage.setItem(HC_STORAGE_KEY, JSON.stringify({
-                stepIndex: state.stepIndex,
-                analyticsAttempt: trackedAttempt(),
-                firstName: state.firstName,
-                lastName:  state.lastName,
-                email:     state.email,
-                answers:   state.answers,
-                configSig: configSignature()
-            }));
-        } catch (_) {}
+            localStorage.setItem(HC_STORAGE_KEY, JSON.stringify(saved));
+            scheduleExpiry(saved);
+            sessionStorage.setItem('hc_contact',JSON.stringify({submissionId,firstName:state.firstName,lastName:state.lastName,email:state.email}));
+        } catch {}
     }
 
     function clearProgress() {
-        try { localStorage.removeItem(HC_STORAGE_KEY); } catch (_) {}
+        clearTimeout(expiryTimer);
+        timer=null;
+        clearBtn.hidden = true;
+        try { localStorage.removeItem(HC_STORAGE_KEY); } catch {}
+        try { sessionStorage.removeItem('hc_contact'); } catch {}
     }
 
     function loadSavedProgress() {
         try {
-            const raw = localStorage.getItem(HC_STORAGE_KEY);
-            if (!raw) return null;
-            const saved = JSON.parse(raw);
-            if (!saved || !Number.isInteger(saved.stepIndex) || saved.stepIndex < 0 || saved.stepIndex >= ASSESSMENT_STEPS.length) return null;
-            if (saved.configSig !== configSignature()) {
-                localStorage.removeItem(HC_STORAGE_KEY);
+            const saved = JSON.parse(localStorage.getItem(HC_STORAGE_KEY));
+            if (!saved || !Number.isInteger(saved.stepIndex) || saved.stepIndex < 0 ||
+                saved.stepIndex >= ASSESSMENT_STEPS.length || !saved.submissionId ||
+                !Number.isFinite(saved.expiresAt) || saved.expiresAt <= Date.now() ||
+                saved.configSig !== configSignature()) {
+                clearProgress();
                 return null;
             }
+            scheduleExpiry(saved);
             return saved;
-        } catch (_) { return null; }
+        } catch { clearProgress(); return null; }
     }
 
     const shell = document.getElementById('hc-assessment-shell');
@@ -165,17 +224,9 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
                         <input class="hc-input" id="hc-email" type="email" value="${escapeAttr(state.email)}" autocomplete="email" placeholder="you@example.com">
                     </div>
                 </div>
-                <p class="hc-step-copy">Your name, email and ranked responses are saved for coaching review. You’ll receive your results and guide by email. This assessment does not enroll you in follow-up emails.</p>
+                <p class="hc-step-copy">Your name, email and ranked responses are saved for coaching review. You’ll receive your results and guide by email. This assessment does not enroll you in follow-up emails. Unfinished answers expire after 48 hours. You can clear them at any time.</p>
             `;
-            // Save intro fields on input so progress restores them
-            ['hc-firstName','hc-lastName','hc-email'].forEach(id => {
-                document.getElementById(id)?.addEventListener('input', (e) => {
-                    if (id === 'hc-firstName') state.firstName = e.target.value;
-                    else if (id === 'hc-lastName') state.lastName = e.target.value;
-                    else state.email = e.target.value;
-                    saveProgress();
-                });
-            });
+            if (resumeAt) nextBtn.textContent = 'Continue to question ' + resumeAt;
             if (focusIntro) document.getElementById('hc-firstName')?.focus();
             return;
         }
@@ -184,7 +235,8 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
         stepContainer.innerHTML = `
             <h3 class="hc-step-title" id="hc-question-title" tabindex="-1">${escapeAttr(step.title)}</h3>
             <div class="hc-choice-list">${rankingCards(step)}</div>`;
-        bindRanking(stepContainer, step, pick, () => {
+        bindRanking(stepContainer, step, pick, (_,changed) => {
+            if (changed) timer?.edit();
             errorEl.textContent = '';
             saveProgress();
         });
@@ -231,6 +283,12 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
         return true;
     }
 
+    function finalActivity() {
+        const stats=timer?.snapshot();
+        if (stats?.questions.length===9) stats.questions[8].done=true;
+        return stats;
+    }
+
     async function submitAssessment() {
         if (!validateCurrentStep()) return;
 
@@ -254,6 +312,9 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
             return;
         }
 
+        if (nextBtn.disabled) return;
+        timer?.visible(false);
+        clearBtn.disabled = true;
         nextBtn.disabled = true;
         backBtn.disabled = true;
         stepContainer.innerHTML = `
@@ -262,13 +323,16 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
                 <p style="color:var(--color-text-muted);font-size:0.9rem;margin:0;">Scoring your results…</p>
             </div>`;
 
+        const controller = new AbortController();
+        const timeout = setTimeout(()=>controller.abort(),30000);
         try {
             const response = await fetch('/api/contact', {
+                signal:controller.signal,
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    action: 'hidden_ceiling',
-                    ...(trackedAttempt() ? {analyticsConsent:true, analyticsAttempt} : {}),
+                    action: 'hidden_ceiling', submissionId,
+                    ...(trackedAttempt() ? {analyticsConsent:true, analyticsAttempt, activity:finalActivity()} : {}),
                     assessment_version: VERSION,
                     name: `${state.firstName} ${state.lastName}`.trim(),
                     email: state.email,
@@ -281,7 +345,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
                 })
             });
 
-            const data = await response.json().catch(() => ({}));
+            const data = await response.json();
             if (!response.ok) {
                 if (data.code === 'config_mismatch') clearProgress();
                 throw new Error(data.error || 'Unable to process your assessment right now.');
@@ -310,15 +374,20 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
             window.location.href = `/results.html?${params.toString()}`;
 
         } catch (error) {
+            if (timer) timer.visible(!document.hidden);
+            clearBtn.disabled = false;
             nextBtn.disabled = false;
             backBtn.disabled = false;
             render();
             // render() clears the error line, so set the message after it.
-            errorEl.textContent = error.message || 'Something went wrong while submitting your assessment.';
+            errorEl.textContent = error instanceof TypeError || error instanceof SyntaxError || error.name === 'AbortError'
+                ? 'We couldn’t confirm your submission. Your answers are still here. Check your connection and try again.'
+                : error.message || 'We couldn’t confirm your submission. Please try again.';
+            nextBtn.textContent = 'Try again';
             if (typeof window.resetAssessmentTurnstile === 'function') {
                 window.resetAssessmentTurnstile();
             }
-        }
+        } finally { clearTimeout(timeout); }
     }
 
     // Illustrative preview only. The actual results page verifies server-generated results.
@@ -340,16 +409,25 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
         return true;
     }
 
+    clearBtn.addEventListener('click', () => {
+        if (!window.confirm('Clear your saved answers on this device and start over?')) return;
+        report();
+        clearProgress();
+        location.reload();
+    });
+
     backBtn.addEventListener('click', () => {
-        if (state.stepIndex > 0) { state.stepIndex--; saveProgress(); render(); }
+        if (state.stepIndex > 0) { state.stepIndex--; enterQuestion(); render(); }
     });
 
     nextBtn.addEventListener('click', async () => {
         if (!validateCurrentStep()) return;
         if (state.stepIndex < ASSESSMENT_STEPS.length - 1) {
-            if (state.stepIndex === 0) recordStart();
-            state.stepIndex += 1;
-            saveProgress();
+            if (!state.stepIndex && !analyticsAttempt && !resumeAt) startTimer();
+            if (state.stepIndex) timer?.advance();
+            state.stepIndex = resumeAt || state.stepIndex+1;
+            enterQuestion(!!resumeAt);
+            resumeAt = 0;
             render();
         } else {
             await submitAssessment();
@@ -367,27 +445,35 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
         {
             // Check for saved progress — offer to restore if past the intro step
             const saved = loadSavedProgress();
-            if (saved && saved.stepIndex > 0) {
+            if (saved) {
                 stepContainer.innerHTML = `
                     <div style="text-align:center;padding:2rem 1rem;">
                         <p style="font-size:1.05rem;color:var(--color-text-primary);margin:0 0 0.5rem;font-weight:600;">Continue where you left off?</p>
-                        <p style="font-size:0.9rem;color:var(--color-text-secondary);margin:0 0 1.5rem;">You started the assessment earlier. Your answers have been saved.</p>
+                        <p style="font-size:0.9rem;color:var(--color-text-secondary);margin:0 0 1.5rem;">Your unfinished answers are saved for 48 hours. You may need to re-enter your contact details.</p>
                         <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
                             <button type="button" id="hc-restore-yes" class="hc-btn hc-btn-primary">Continue Assessment</button>
-                            <button type="button" id="hc-restore-no" class="hc-btn hc-btn-secondary" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--color-text-secondary);">Start Over</button>
+                            <button type="button" id="hc-restore-no" class="hc-btn hc-btn-secondary" style="background:transparent;border:1px solid rgba(255,255,255,0.15);color:var(--color-text-secondary);">Clear saved progress</button>
                         </div>
                     </div>`;
                 nextBtn.hidden = true;
                 document.getElementById('hc-restore-yes').addEventListener('click', () => {
+                    if (saved.expiresAt <= Date.now()) {
+                        clearProgress(); render(); errorEl.textContent='Your saved answers have expired. Please start again.'; return;
+                    }
+                    submissionId = saved.submissionId;
+                    let contact;
+                    try { contact = JSON.parse(sessionStorage.getItem('hc_contact')); } catch {}
+                    if (contact?.submissionId !== submissionId) contact = null;
+                    resumeAt = contact ? 0 : saved.stepIndex;
+                    clearBtn.hidden = false;
                     if (saved.analyticsAttempt && window.yjcAnalyticsAllowed?.()) {
-                        analyticsAttempt = saved.analyticsAttempt;
-                        recordStart();
+                        startTimer(saved);
                     }
                     Object.assign(state, {
-                        stepIndex: saved.stepIndex,
-                        firstName: saved.firstName || '',
-                        lastName:  saved.lastName  || '',
-                        email:     saved.email     || '',
+                        stepIndex: contact ? saved.stepIndex : 0,
+                        firstName: contact?.firstName || '',
+                        lastName:  contact?.lastName  || '',
+                        email:     contact?.email     || '',
                         answers:   Object.fromEntries(ASSESSMENT_FORM.questions.map(q => [q.id, Object.fromEntries(
                             ['most','least'].flatMap(k => {
                                 const i = saved.answers?.[q.id]?.[k];
@@ -395,6 +481,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15'
                             })
                         )]))
                     });
+                    if (state.stepIndex) enterQuestion(true);
                     nextBtn.hidden = false;
                     render();
                 });

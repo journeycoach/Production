@@ -384,6 +384,22 @@
       #tab-analytics .an-charts-row,
       #tab-page-visits .an-charts-row { grid-template-columns: 1fr; }
     }
+    #tab-analytics .an-metric-value, #tab-page-visits .an-metric-value,
+    #tab-analytics .an-metric-value.accent, #tab-page-visits .an-metric-value.accent,
+    #tab-analytics .an-metric-label, #tab-page-visits .an-metric-label,
+    #tab-analytics .an-chart-card h2, #tab-page-visits .an-chart-card h2,
+    #tab-page-visits, #tab-analytics .hc-report-note {color:var(--admin-text)}
+    .hc-report-heading {display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .hc-report-heading h2 {margin:0}
+    .hc-report-heading select {width:auto;max-width:100%}
+    .hc-report-note {font-size:0.88rem;color:var(--admin-muted);line-height:1.5;margin:0 0 18px}
+    .hc-bars {display:grid;gap:12px;max-height:290px;overflow:auto;padding-right:6px}
+    .hc-bars div {display:grid;grid-template-columns:minmax(120px,1.5fr) 2fr 62px;align-items:center;gap:8px;font-size:0.84rem}
+    .hc-bars strong {text-align:right;font-variant-numeric:tabular-nums}
+    .hc-bars span {background:var(--admin-border);border-radius:6px;overflow:hidden}
+    .hc-bars i {display:block;background:var(--admin-accent);height:9px;border-radius:6px}
+    #tab-analytics .an-charts-row.hc-columns {grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr))}
+    @media(max-width:540px){#tab-analytics .an-chart-card {padding:14px}.hc-bars div{grid-template-columns:106px 1fr 52px;font-size:0.76rem}}
   </style>
 </head>
 <body>
@@ -457,7 +473,7 @@
             <div class="card-title-row">
               <div class="card-title">Drip Drop-off</div>
             </div>
-            <p style="color:#7a8492;font-size:0.82rem;margin:0.35rem 0 1rem;">Assessment subscribers by email sequence step.</p>
+            <p style="color:#7a8492;font-size:0.82rem;margin:0.35rem 0 1rem;">Legacy assessment subscribers by email sequence step.</p>
             <div id="dripBars"></div>
           </div>
 
@@ -499,7 +515,7 @@
           </div>
 
           <div class="card">
-            <div class="card-title">Assessment Conversions</div>
+            <div class="card-title">Legacy assessment conversions</div>
             <p style="color:#7a8492;font-size:0.82rem;margin:0.35rem 0 1rem;">Booked calls broken down by personality type.</p>
             <div id="conversionBars"></div>
           </div>
@@ -664,7 +680,7 @@
       const assessment = subscribers.filter(s => s.result_center);
       const counts = [
         ['Subscribers',    subscribers.length],
-        ['Assessments',    assessment.length],
+        ['Legacy assessments', assessment.length],
         ['Drip active',    assessment.filter(s => parseInt(s.drip_step || 0, 10) > 0).length],
         ['Reached step 5', assessment.filter(s => parseInt(s.drip_step || 0, 10) >= 5).length],
         ['Booked Call',    subscribers.filter(s => s.has_booked_call).length]
@@ -907,11 +923,11 @@
 
     function anDoughnutChart(id, data) {
       anDestroyChart(id);
-      const total = (data.heart || 0) + (data.head || 0) + (data.action || 0);
+      const total = Object.values(data).reduce((n,v)=>n+v,0);
       anCharts[id] = new Chart(document.getElementById(id).getContext('2d'), {
         type: 'doughnut',
-        data: { labels: ['Heart', 'Head', 'Action'], datasets: [{ data: [data.heart || 0, data.head || 0, data.action || 0], backgroundColor: [AN_GOLD, AN_BLUE, AN_GREEN], borderColor: '#22262a', borderWidth: 3, hoverOffset: 6 }] },
-        options: { responsive: true, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { padding: 16, font: { size: 13 }, color: '#f0ece4', usePointStyle: true, pointStyleWidth: 10 } }, tooltip: { ...anTooltip, callbacks: { label(ctx) { const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : '0.0'; return ` ${ctx.parsed} (${pct}%)`; } } } } },
+        data: { labels: ['Heart','Head','Action','Head + Heart','Head + Action','Heart + Action','All three'], datasets: [{ data: [data.heart,data.head,data.action,data.head_heart,data.head_action,data.heart_action,data.inconclusive], backgroundColor: [AN_GOLD, AN_BLUE, AN_GREEN, '#8057a2','#d56c45','#347572','#778090'], borderColor: '#22262a', borderWidth: 3, hoverOffset: 6 }] },
+        options: { responsive: true, cutout: '62%', plugins: { legend: { position: 'bottom', labels: { padding: 16, font: { size: 13 }, color: '#37465a', usePointStyle: true, pointStyleWidth: 10 } }, tooltip: { ...anTooltip, callbacks: { label(ctx) { const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : '0.0'; return ` ${ctx.parsed} (${pct}%)`; } } } } },
       });
     }
 
@@ -1117,6 +1133,42 @@
       renderVisitDetailCharts(d);
     }
 
+    function renderHiddenCeilingReport(d) {
+      const version=document.getElementById('hc-report-version').value;
+      const rows=(d.hiddenCeiling || []).filter(r=>version===r.version);
+      const sum=(key,group=rows)=>group.reduce((n,r)=>n+Number(r[key]),0);
+      const n=sum('completions');
+      const labels={head:'Head',heart:'Heart',action:'Action',head_heart:'Head + Heart',
+        head_action:'Head + Action',heart_action:'Heart + Action',inconclusive:'All three centers'};
+      const outcomes=Object.entries(labels).map(([key,label])=>[label,sum('completions',rows.filter(r=>r.outcome===key))]);
+      const weekly=d.subscribersOverTime.map(({week})=>[anWeekLabel(week),sum('completions',rows.filter(r=>r.week===week))]).reverse();
+      function bars(list,distribution) {
+        const scale=distribution?n:Math.max(1,...list.map(r=>r[1]));
+        return `<div class="hc-bars">${list.map(([label,count])=>`<div>${label}<span><i style="width:${100*count/(scale||1)}%"></i></span><strong>${count}${distribution&&n?' · '+Math.round(count*100/n)+'%':''}</strong></div>`).join('')}</div>`;
+      }
+      document.getElementById('hc-report-body').innerHTML=`
+        <p class="hc-report-note">All saved attempts in the selected weeks, including retakes. Clicks and bookings belong to those attempts. The activity report in Assessments uses consented starts.</p>
+        <div class="an-metric-cards">${[['Completions',n],['Call link clicks',sum('clicks')],['Attributed bookings',sum('bookings')]].map(([k,v])=>`<div class="an-metric-card"><div class="an-metric-label">${k}</div><div class="an-metric-value">${v}</div></div>`).join('')}</div>
+        <div class="an-charts-row hc-columns">
+          <div class="an-chart-card"><h2>Leadership focus</h2>${bars(outcomes,true)}</div>
+          <div class="an-chart-card"><h2>Completions by week · UTC</h2>${bars(weekly,false)}</div>
+        </div>`;
+    }
+
+    function mountHiddenCeiling(d) {
+      const panel=document.getElementById('hc-report');
+      const prior=document.getElementById('hc-report-version')?.value || 'hc-5';
+      panel.innerHTML=`<div class="hc-report-heading"><h2>Leader’s Hidden Ceiling</h2>
+        <select class="form-control" aria-label="Hidden Ceiling scoring version" id="hc-report-version">
+        <option value="hc-5">Current · hc-5</option><option value="hc-4">Weighted pilot · hc-4</option>
+        <option value="hc-3">Most only · hc-3</option><option value="hc-2">Most only · hc-2</option></select></div>
+        <div id="hc-report-body"></div>`;
+      const select=document.getElementById('hc-report-version');
+      select.value=prior;
+      select.onchange=()=>renderHiddenCeilingReport(d);
+      renderHiddenCeilingReport(d);
+    }
+
     function renderAnalyticsDashboard(d) {
       anLatestData = d;
       const labels        = d.subscribersOverTime.map(r => anWeekLabel(r.week));
@@ -1126,23 +1178,27 @@
       const bookingRate   = totalSubs > 0 ? ((totalBookings / totalSubs) * 100).toFixed(1) + '%' : '—';
 
       document.getElementById('analyticsTabContent').innerHTML = `
+        <section id="hc-report"></section>
+        <h2>Subscribers and contacts</h2>
+        <p class="hc-report-note">Legacy assessment figures below come from subscriber records and exclude the Leader’s Hidden Ceiling.</p>
         <div class="an-metric-cards">
           <div class="an-metric-card"><div class="an-metric-label">New Subscribers</div><div class="an-metric-value">${totalSubs.toLocaleString()}</div></div>
-          <div class="an-metric-card"><div class="an-metric-label">Assessments</div><div class="an-metric-value">${totalAssess.toLocaleString()}</div></div>
-          <div class="an-metric-card"><div class="an-metric-label">Call Bookings</div><div class="an-metric-value">${totalBookings.toLocaleString()}</div></div>
-          <div class="an-metric-card"><div class="an-metric-label">Booking Rate</div><div class="an-metric-value accent">${bookingRate}</div></div>
+          <div class="an-metric-card"><div class="an-metric-label">Legacy assessments</div><div class="an-metric-value">${totalAssess.toLocaleString()}</div></div>
+          <div class="an-metric-card"><div class="an-metric-label">Subscriber bookings</div><div class="an-metric-value">${totalBookings.toLocaleString()}</div></div>
+          <div class="an-metric-card"><div class="an-metric-label">Subscriber booking rate</div><div class="an-metric-value accent">${bookingRate}</div></div>
         </div>
         <div class="an-charts-row" style="margin-bottom:20px;">
-          <div class="an-chart-card"><h2>Result Center Distribution</h2><div class="an-chart-wrap doughnut"><canvas id="anChartDoughnut"></canvas></div></div>
+          <div class="an-chart-card"><h2>Legacy subscriber outcomes · All time</h2><div class="an-chart-wrap doughnut"><canvas id="anChartDoughnut"></canvas></div></div>
           <div class="an-chart-card"><h2>Drip Step Distribution</h2><div class="an-chart-wrap"><canvas id="anChartBar"></canvas></div></div>
         </div>
         <div class="an-charts-row">
           <div class="an-chart-card"><h2>New Subscribers per Week</h2><div class="an-chart-wrap"><canvas id="anChartSubs"></canvas></div></div>
-          <div class="an-chart-card"><h2>Assessment Completions per Week</h2><div class="an-chart-wrap"><canvas id="anChartAssess"></canvas></div></div>
+          <div class="an-chart-card"><h2>Legacy assessments by signup week</h2><div class="an-chart-wrap"><canvas id="anChartAssess"></canvas></div></div>
           <div class="an-chart-card"><h2>Contact Form Submissions per Week</h2><div class="an-chart-wrap"><canvas id="anChartContacts"></canvas></div></div>
           <div class="an-chart-card"><h2>Call Bookings per Week</h2><div class="an-chart-wrap"><canvas id="anChartBookings"></canvas></div></div>
         </div>`;
 
+      mountHiddenCeiling(d);
       anLineChart('anChartSubs',     'Subscribers',          labels, d.subscribersOverTime.map(r => r.count), AN_GOLD);
       anLineChart('anChartAssess',   'Assessments',          labels, d.assessmentsOverTime.map(r => r.count), AN_TEAL);
       anLineChart('anChartContacts', 'Contact Submissions',  labels, d.contactsOverTime.map(r => r.count),    AN_GREEN);
@@ -1193,7 +1249,7 @@
 
       const stages = [
         { cls: 'fs-1', label: 'Subscribers',         sub: 'Opted in to your list',            count: subscribers.length,   denom: subscribers.length },
-        { cls: 'fs-2', label: 'Assessment Completed', sub: 'Took the Leadership Center quiz',     count: assessed.length,      denom: subscribers.length },
+        { cls: 'fs-2', label: 'Legacy assessment completed', sub: 'Took the Leadership Center quiz',     count: assessed.length,      denom: subscribers.length },
         { cls: 'fs-3', label: 'Drip Sequence Active', sub: 'Engaged in email nurture',          count: engaged.length,       denom: assessed.length },
         { cls: 'fs-4', label: 'Deep Nurture',         sub: 'Reached drip step 5+',              count: deepNurture.length,   denom: engaged.length },
         { cls: 'fs-5', label: 'High-Intent Leads',    sub: 'Subscriber + contact form both',    count: crossChannel.length,  denom: subscribers.length },
@@ -1201,7 +1257,7 @@
       ];
 
       const connectors = [
-        { id: 'fc1', num: assessed.length,     den: subscribers.length, label: 'took the assessment' },
+        { id: 'fc1', num: assessed.length,     den: subscribers.length, label: 'took the legacy assessment' },
         { id: 'fc2', num: engaged.length,      den: assessed.length,    label: 'entered drip sequence' },
         { id: 'fc3', num: deepNurture.length,  den: engaged.length,     label: 'stayed engaged' },
         { id: 'fc4', num: crossChannel.length, den: subscribers.length, label: 'of all subscribers became high-intent' },

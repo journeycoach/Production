@@ -48,9 +48,43 @@
       ${r.responses.map((q,i)=>`<p><strong>${i+1}. ${escape(q.question)}</strong>
       ${ranks.map(k=>`<br>${k} (${escape(labels[q[k].center])}) · ${escape(q[k].text)}`).join('')}</p>`).join('')}`;
   }
-  let funnel;
+  let funnel,performanceRows,prompts=[];
+  const situations=['Project falls behind','Stalled decision','Unexpected opportunity','Little response to a proposal','Team achievement','Team member resigns','Public challenge','Excluded from a decision','Pressure to commit'];
+  function duration(ms) {
+    if (ms==null) return '—';
+    if (ms<1000) return '<1s';
+    const seconds=Math.round(ms/1000);
+    return seconds<60 ? seconds+'s' : Math.floor(seconds/60)+'m '+String(seconds%60).padStart(2,'0')+'s';
+  }
+  function renderPerformance(version,days) {
+    const box=get('performance-data');
+    if (!version) {box.textContent='Select one scoring version to compare the same nine questions.';return;}
+    if (!Array.isArray(performanceRows)) {
+      box.textContent=performanceRows===undefined?'Loading question activity…':'Question activity unavailable. Refresh to retry.';
+      return;
+    }
+    const cohort=performanceRows.filter(r=>r.version===version && Number(r.days)===days);
+    const totals=cohort.find(r=>r.question===0);
+    if (!totals) {box.textContent='No question activity recorded for this period and version.';return;}
+    const cards=[['Median completion',duration(totals.median)],['Average completion',duration(totals.average)],
+      ['In progress',totals.reached-totals.answered-totals.stopped],['Abandoned',totals.stopped],['Resumed',totals.resumed]];
+    const max=Math.max(1,...cohort.filter(r=>r.question).map(r=>r.average||0));
+    box.innerHTML=`<p>${totals.reached} tracked attempts · ${totals.answered} completed · Last ${days} days · ${escape(version)}</p>
+      <div id="lhc-timing">${cards.map(([title,value])=>`<div>${title}<strong>${escape(value)}</strong></div>`).join('')}</div>
+      <div style="overflow:auto" tabindex="0" role="region" aria-label="Question performance table">
+      <table><thead><tr>${['Question','Reached','Finished','Avg. time','Median','Abandoned','Changed','Revisited'].map(t=>'<th scope="col">'+t+'</th>').join('')}</tr></thead>
+      <tbody>${situations.map((title,i)=>{
+        const row=cohort.find(r=>r.question===i+1)||{reached:0,answered:0};
+        const metric=n=>row.reached?`<b>${n}</b> <small>${Math.round(n*100/row.reached)}%</small>`:'—';
+        return `<tr><td><details><summary>Q${i+1} · ${escape(title)}</summary><p>${escape(prompts[i]?.title)}</p></details></td>
+          <td>${row.reached}</td><td>${row.answered}</td>
+          <td><span class="hc-time"><i style="width:${100*(row.average||0)/max}%"></i></span>${escape(duration(row.average))}</td>
+          <td>${escape(duration(row.median))}</td><td>${metric(row.stopped)}</td><td>${metric(row.changed)}</td><td>${metric(row.revisited)}</td></tr>`;
+      }).join('')}</tbody></table></div>`;
+  }
   function renderActivity() {
     const version=get('version').value, days=Number(get('days').value);
+    renderPerformance(version,days);
     const box=get('funnel');
     get('scope').textContent=(version || 'All versions')+' · Consented attempts';
     if (!Array.isArray(funnel)) {
@@ -123,7 +157,7 @@
   window.loadLeaderAssessments=get('refresh').onclick=async()=>{
     if(get('refresh').disabled)return;
     get('refresh').disabled=true;
-    funnel=undefined;rows=[];page=0;render();
+    performanceRows=undefined;funnel=undefined;rows=[];page=0;render();
     get('status').textContent='Loading completions…';
     try {
       let before='';
@@ -132,17 +166,19 @@
         const res=await adminFetch('/api/admin/contacts?type=leader-assessments&before='+encodeURIComponent(before));
         if(!res.ok)throw Error();
         const data=await res.json();
-        if (!before) funnel=data.funnel ?? null;
+        if (!before) {funnel=data.funnel ?? null;performanceRows=data.performance ?? null;}
         all.push(...data.rows);
         before=data.next;
       } while(before);
-      const {resultView} = await import('/js/hidden-ceiling-presentation.js?v=15');
+      const {ASSESSMENT_FORM}=await import('/js/hidden-ceiling-core.js?v=15');
+      prompts=ASSESSMENT_FORM.questions;
+      const {resultView} = await import('/js/hidden-ceiling-presentation.js?v=17');
       rows=all.map(r=>{
         const {order,label,observations}=resultView(r.result);
         return {...r,report:{order,label,pressure:observations.find(x=>x.kind==='pressure')}};
       });
       render();
-    } catch {funnel=null;renderActivity();get('status').textContent='Unable to load assessments. Refresh to retry.';}
+    } catch {performanceRows=null;funnel=null;renderActivity();get('status').textContent='Unable to load assessments. Refresh to retry.';}
     finally {get('refresh').disabled=false;}
   };
 })();

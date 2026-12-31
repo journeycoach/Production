@@ -1,3 +1,4 @@
+import {readPerformance} from '../api/_hidden-ceiling-activity.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -10,7 +11,7 @@ function handler(file) {
   const script=fs.readFileSync(new URL('../api/'+file,import.meta.url),'utf8')
     .replace(/^import .*;$/gm,'').replace('export default async function handler','async function handler')
     .replace('export const config','const config');
-  const context=vm.createContext({crypto,Buffer,console,requireAuth,process:{env:{CALENDLY_WEBHOOK_SECRET:'mock'}},
+  const context=vm.createContext({readPerformance,crypto,Buffer,console,requireAuth,process:{env:{CALENDLY_WEBHOOK_SECRET:'mock'}},
     runMigrations:async()=>{},sql:async(parts,...values)=>{sqlCalls.push([parts.join('?'),values]);return [{name:'Sample'}]}});
   vm.runInContext(script,context);
   return context.handler;
@@ -27,12 +28,15 @@ assert.equal(res.body.rows[0].name,'Sample');
 assert.match(sqlCalls[1][0],/FROM leader_funnel/);
 assert.match(sqlCalls[1][0],/COUNT\(pdf_clicked_at\)/);
 assert.ok(Array.isArray(res.body.funnel));
+assert.ok(Array.isArray(res.body.performance));
+assert.match(sqlCalls[2][0],/percentile_cont/);
+assert.match(sqlCalls[2][0],/48 hours/);
 const book=handler('webhooks/calendly.js'),id=crypto.randomUUID();
 const raw=JSON.stringify({event:'invitee.created',payload:{email:'Alex@Example.invalid',tracking:{utm_content:'lhc-'+id}}});
 const ts=Math.floor(Date.now()/1000);
 const sig=crypto.createHmac('sha256','mock').update(ts+'.'+raw).digest('hex');
 const booking=Object.assign(Readable.from([Buffer.from(raw)]),{method:'POST',headers:{'calendly-webhook-signature':'t='+ts+',v1='+sig}});
 await book(booking,res);
-assert.equal(res.code,200);assert.equal(sqlCalls.length,3);assert.match(sqlCalls[2][0],/UPDATE leader_assessments/);
-assert.deepEqual(sqlCalls[2][1],[id,'alex@example.invalid']);
+assert.equal(res.code,200);assert.equal(sqlCalls.length,4);assert.match(sqlCalls[3][0],/UPDATE leader_assessments/);
+assert.deepEqual(sqlCalls[3][1],[id,'alex@example.invalid']);
 console.log('PASS authenticated reporting and tagged booking with no campaign or follow-up');

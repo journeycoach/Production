@@ -731,12 +731,17 @@ export async function runMigrations() {
       clicked_at TIMESTAMPTZ, booked_at TIMESTAMPTZ
     )`;
   await sql`CREATE INDEX IF NOT EXISTS leader_assessments_completed ON leader_assessments (completed_at DESC, id DESC)`;
+  // Earlier completions retain NULL. This key is never exposed to scheduling links.
+  await sql`ALTER TABLE leader_assessments ADD COLUMN IF NOT EXISTS submission_id UUID`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS leader_submission_id ON leader_assessments(submission_id)`;
   // Random attempt IDs only. No participant, answer, result token or visitor identifier.
   await sql`CREATE TABLE IF NOT EXISTS leader_funnel (
     attempt UUID PRIMARY KEY, version TEXT NOT NULL,
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at TIMESTAMPTZ, pdf_clicked_at TIMESTAMPTZ
   )`;
+  await sql`ALTER TABLE leader_funnel ADD COLUMN IF NOT EXISTS activity JSONB,
+    ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`;
   await sql`CREATE INDEX IF NOT EXISTS leader_funnel_started ON leader_funnel(started_at)`;
   migrated = true;
 }

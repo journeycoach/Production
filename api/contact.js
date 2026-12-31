@@ -1,3 +1,4 @@
+import { storeActivity, validActivity } from './_hidden-ceiling-activity.js';
 import { requireAuth } from './_auth.js';
 import crypto from 'crypto';
 import { sql } from './_db.js';
@@ -445,13 +446,22 @@ function funnelAttempt(body) {
 async function handleFunnel(req,res) {
   const id = funnelAttempt(req.body);
   const event = req.body.event;
-  if (!id || !['start','pdf'].includes(event) || req.body.assessment_version !== VERSION)
+  if (!id ||  !['start','progress','pdf'].includes(event) || req.body.assessment_version !== VERSION)
     return res.status(400).json({error:'Invalid event'});
-  const limit = await enforceSubmissionRateLimit(req,'hc_metrics',null,{maxPerHour:120});
+  const activity=req.body.activity;
+  if ((event==='progress' || activity!==undefined) && !validActivity(activity))
+    return res.status(400).json({error:'Invalid question activity'});
+  const limit = event==='progress'
+    ? await enforceSubmissionRateLimit(req,'hc_progress',null,{maxPerHour:3600})
+    : await enforceSubmissionRateLimit(req,'hc_metrics',null,{maxPerHour:600});
   if (!limit.allowed) return res.status(429).json({error:'Too many events'});
   await runMigrations();
   if (event === 'start') {
     await sql`DELETE FROM leader_funnel WHERE started_at < NOW() - INTERVAL '365 days'`;
+  }
+  if (event==='progress' || (event==='start' && activity)) {
+    await storeActivity(sql,id,VERSION,activity);
+  } else if (event==='start') {
     await sql`INSERT INTO leader_funnel (attempt,version) VALUES (${id},${VERSION})
       ON CONFLICT (attempt) DO NOTHING`;
   } else {
@@ -514,8 +524,42 @@ async function handleHiddenCeiling(req, res) {
   if (typeof email !== 'string' || !emailRegex.test(email)) return res.status(400).json({ error: 'Please enter a valid email address.' });
   if (!answers || typeof answers !== 'object') return res.status(400).json({ error: 'Assessment answers are required.' });
 
+  const submissionId = req.body.submissionId ?? null;
+  if (submissionId !== null && (typeof submissionId !== 'string' ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(submissionId))) {
+    return res.status(400).json({error:'Please refresh the assessment and try again.'});
+  }
+  const responses = ASSESSMENT_FORM.questions.map(q => {
+    const { most, least } = answers[q.id];
+    const middle = [0,1,2].find(i => i !== most && i !== least);
+    return { question:q.title, most:q.options[most], middle:q.options[middle], least:q.options[least] };
+  });
+  const respond = (attempt, token, emailSent, emailError = null) => {
+    const expires = Date.now() + 86400000;
+    const clickToken = attempt+'.'+expires+'.'+signBookingClick(normalizeEmail(email), expires, attempt);
+    res.setHeader('Cache-Control','private, no-store');
+    return res.status(200).json({ok:true, result, scores:result.scores, resultToken:token, clickToken,
+      emailSent, emailError, calendly_url:process.env.CALENDLY_URL || null});
+  };
+  async function replay() {
+    const [row] = await sql`SELECT id,completed_at,email_status,
+      (email=${normalizeEmail(email)} AND name=${name.trim()} AND responses=${JSON.stringify(responses)}::jsonb) AS matches
+      FROM leader_assessments WHERE submission_id=${submissionId}`;
+    if (!row) return false;
+    if (!row.matches || Date.now()-new Date(row.completed_at).getTime() >= 30*86400000) {
+      res.status(409).json({error:'This attempt was already submitted. Clear saved progress to start a new assessment.'});
+    } else {
+      const token=sealResult(result,process.env.ADMIN_JWT_SECRET,new Date(row.completed_at).getTime());
+      respond(row.id,token,['sent','delivered','opened','clicked'].includes(row.email_status));
+    }
+    return true;
+  }
+  if (submissionId) {
+    await runMigrations();
+    if (await replay()) return;
+  }
   const limit = await enforceSubmissionRateLimit(req, 'hidden_ceiling', email, {
-    maxPerHour: 8,
+    maxPerHour: 120,
     maxPerDayPerEmail: 6,
   });
   if (!limit.allowed) {
@@ -527,18 +571,19 @@ async function handleHiddenCeiling(req, res) {
   const v2Token = sealResult(result, process.env.ADMIN_JWT_SECRET);
 
   const attempt = crypto.randomUUID();
-  const responses = ASSESSMENT_FORM.questions.map(q => {
-    const { most, least } = answers[q.id];
-    const middle = [0,1,2].find(i => i !== most && i !== least);
-    return { question:q.title, most:q.options[most], middle:q.options[middle], least:q.options[least] };
-  });
   const { raw, ...traffic } = attr;
   try {
     await runMigrations();
-    await sql`
-      INSERT INTO leader_assessments (id,name,email,result_center,result,responses,source,attribution)
+    const inserted = await sql`
+      INSERT INTO leader_assessments (id,name,email,result_center,result,responses,source,attribution,submission_id)
       VALUES (${attempt},${name.trim()},${normalizeEmail(email)},${center},${JSON.stringify(result)}::jsonb,
-              ${JSON.stringify(responses)}::jsonb,${source},${JSON.stringify(traffic)}::jsonb)`;
+              ${JSON.stringify(responses)}::jsonb,${source},${JSON.stringify(traffic)}::jsonb,${submissionId})
+      ON CONFLICT (submission_id) DO NOTHING RETURNING id`;
+    // Only the winner of a concurrent insert can send the results email.
+    if (submissionId && !inserted.length) {
+      if (await replay()) return;
+      throw new Error('Unable to confirm this attempt');
+    }
   } catch (err) {
     console.error('Assessment storage unavailable', err.code);
     return res.status(503).json({error:'We could not save your assessment. Please try again.'});
@@ -548,7 +593,10 @@ async function handleHiddenCeiling(req, res) {
   const analyticsAttempt = funnelAttempt(req.body);
   if (analyticsAttempt) {
     try {
-      await sql`UPDATE leader_funnel SET completed_at=NOW()
+      const final = req.body.activity;
+      if (validActivity(final) && final.questions.length===9 && final.questions.every(q=>q.done)) {
+        await storeActivity(sql,analyticsAttempt,VERSION,final,true);
+      } else await sql`UPDATE leader_funnel SET completed_at=NOW()
         WHERE attempt=${analyticsAttempt} AND version=${VERSION} AND completed_at IS NULL`;
     } catch { console.warn('Assessment analytics unavailable'); }
   }
@@ -583,10 +631,7 @@ async function handleHiddenCeiling(req, res) {
     await sql`UPDATE leader_assessments SET message_id=${messageId}, email_status=${emailSent ? 'sent' : 'failed'},
       email_status_at=NOW() WHERE id=${attempt}`;
   } catch (err) { console.error('Could not record assessment email status', err.code); }
-  const clickExpires = Date.now() + 24 * 60 * 60 * 1000;
-  const clickToken = process.env.ADMIN_JWT_SECRET
-    ? `${attempt}.${clickExpires}.${signBookingClick(normalizeEmail(email), clickExpires, attempt)}` : null;
-  return res.status(200).json({ ok: true, result, scores, resultToken: v2Token, clickToken, emailSent, emailError, calendly_url: process.env.CALENDLY_URL || null });
+  return respond(attempt,v2Token,emailSent,emailError);
 }
 
 function signBookingClick(email, expires, attempt) {
@@ -857,7 +902,7 @@ export default async function handler(req, res) {
 
     // Route hidden ceiling assessment
     if (action === 'hc_metrics') return await handleFunnel(req,res);
-    if (action === 'hidden_ceiling') return handleHiddenCeiling(req, res);
+    if (action === 'hidden_ceiling') return await handleHiddenCeiling(req, res);
 
     if (action === 'track_click') {
       const trackEmail = normalizeEmail(req.body.email);

@@ -1,5 +1,9 @@
 import vm from 'node:vm';
-// Local-only, no database, CAPTCHA service or email provider.
+// Local-only, no external database, CAPTCHA service or email provider.
+// Set HC_PREVIEW_PGLITE to a local @electric-sql/pglite module to enable interactive metrics.
+import {seededActivity} from './hidden-ceiling-activity-preview.mjs';
+import {storeActivity} from '../api/_hidden-ceiling-activity.js';
+const local=process.env.HC_PREVIEW_PGLITE ? await seededActivity() : null;
 // node tests/hidden-ceiling-preview.mjs  (then visit http://127.0.0.1:8765/leaders-hidden-ceiling.html)
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -11,6 +15,7 @@ import { sealResult, openResult } from '../api/_hidden-ceiling-result.js';
 import crypto from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const secret = crypto.randomBytes(32);
+const simulatedAttempts = new Map();
 const json = (res, code, value) => { res.writeHead(code, {'Content-Type':'application/json','Cache-Control':'no-store'}); res.end(JSON.stringify(value)); };
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.pdf':'application/pdf', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
 // Fixed fictional rankings let reviewers compare different patterns with identical totals.
@@ -27,7 +32,7 @@ const samples = [
   ['Head · 11–9–7', 'hhhhfffaa','fffaaaahh'],
   ['Head + Heart · 12–10–5','hhhhffffa','fffaaaaah'],
   ['Heart leads · Head first most often','hhhhhfffa','aaaaahhhh'],
-  ['All three · Same positions','hfaahffah','fahfahahf']
+  ['All three · Equal mixed rankings','hfaahffah','fahfahahf']
 ];
 const center = {h:'head', f:'heart', a:'action'};
 function sampleAnswers([label,most,least]) {
@@ -47,16 +52,21 @@ const examples = samples.map(sampleResult);
 const server = http.createServer(async (req,res) => {
   try {
     const url=new URL(req.url,'http://127.0.0.1');
+    if (url.pathname==='/preview-activity' && local) return json(res,200,await local.report());
     if(url.pathname==='/review'){
       res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
       return res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hidden Ceiling · Local review</title>
       <style>body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#223a42}header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:9px;color:#f1d6a2;font:600 14px system-ui}select,a{min-width:0;max-width:100%;font:14px system-ui;padding:8px;border:0;border-radius:5px;color:#173c34;background:#fcfaf4}iframe{border:none;width:100%;flex:1;background:white}</style>
       <header>Local review · No email sent<select id="outcome" aria-label="Example">${samples.map(([label])=>'<option>'+label+'</option>').join('')}</select>
       <select id="mode" aria-label="Format"><option>Results</option><option>Email</option><option>PDF guide</option></select>
-      <a href="/leaders-hidden-ceiling.html" target="_blank">Try all nine questions ↗</a><a href="/admin-review" target="_blank">Admin report ↗</a></header>
+      <a href="/leaders-hidden-ceiling.html" target="_blank">Try all nine questions ↗</a><a href="/admin-review" target="_blank">Admin report ↗</a>
+      <a href="/reporting" target="_blank">Reporting ↗</a><a href="/results.html?tok=expired&amp;v=2" target="_blank">Link recovery ↗</a>
+      <a href="/leaders-hidden-ceiling.html?demo=retry" target="_blank">Retry demo ↗</a></header>
       <iframe title="Assessment preview"></iframe><script>
         const view=document.querySelector('iframe'), choice=document.querySelector('#outcome'), format=document.querySelector('#mode');
         function render(){view.src='/sample?i='+choice.selectedIndex+'&mode='+format.selectedIndex}
+        choice.selectedIndex=Number(new URLSearchParams(location.search).get('sample'))||0;
+        format.selectedIndex=Number(new URLSearchParams(location.search).get('mode'))||0;
         choice.onchange=format.onchange=render;render()
       </script>`);
     }
@@ -70,7 +80,7 @@ const server = http.createServer(async (req,res) => {
       res.writeHead(302,{Location:mode==='2'?resultView(result).guides[0].url:'/results.html?v=2&tok='+sealResult(result,secret),'Cache-Control':'no-store'});
       return res.end();
     }
-    if (url.pathname==='/admin-review') {
+    if (url.pathname==='/admin-review' || url.pathname==='/reporting') {
       const read=file=>fs.readFile(path.join(root,'admin',file),'utf8');
       const html=await read('subscribers.html');
       const start=html.indexOf('<section class="page-tab-panel card is-active" data-panel="leader-assessments">');
@@ -88,12 +98,29 @@ const server = http.createServer(async (req,res) => {
       rows.push({...original,result:legacy,result_center:legacy.center,completed_at:'2026-01-01'});
       const funnel=[[7,6,4,3],[30,16,12,9],[90,18,13,10],[365,18,13,10]].map(
         ([days,starts,completions,downloads])=>({version:VERSION,days,starts,completions,downloads}));
-      const admin=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      if (url.pathname==='/reporting') {
+        const page=await read('lead-dashboard.html');
+        const weeks=['2026-12-07','2026-12-14','2026-12-21','2026-12-28'];
+        const hiddenCeiling=rows.map((r,i)=>({week:weeks[i%4],version:r.result.version,outcome:r.result_center,
+          completions:1,clicks:i%3===0?1:0,bookings:i%6===0?1:0}));
+        const data={hiddenCeiling,subscribersOverTime:weeks.map(week=>({week}))};
+        res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
+        return res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Reporting · Local preview</title><style>${await read('css/admin.css')}</style>
+          ${page.slice(page.indexOf('<style>'),page.indexOf('</style>')+8)}
+          <main style="max-width:1150px;margin:auto;padding:20px"><p>Local reporting preview · Four weeks of fictional attempts · <a style="color:#28493e;text-decoration:underline" href="/admin-review">Assessment details</a></p>
+          <section id="tab-analytics" style="display:block;margin-top:30px"><div id="hc-report"></div></section>
+          <h2>Subscribers and contacts</h2><p>Legacy subscriber data stays separate. This preview displays only the updated Hidden Ceiling report.</p></main>
+          <script>${page.slice(page.indexOf('function anWeekLabel'),page.indexOf('function anPeriodLabel'))}
+          ${page.slice(page.indexOf('function renderHiddenCeilingReport'),page.indexOf('function renderAnalyticsDashboard'))}
+          mountHiddenCeiling(${JSON.stringify(data)});</script>`);
+      }
+      const admin=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Local assessment reporting</title><style>${await read('css/admin.css')}</style>
         ${html.match(/<style>[^]*?<\/style>/)[0]}
-        <main style="max-width:1380px;margin:auto;padding:16px"><p>Local preview · Fictional attempts only · <a href="/review">View results</a></p>
+        <main style="max-width:1380px;margin:auto;padding:16px"><p>Local preview · Fictional records · <a href="/review">View results</a> · <a href="/leaders-hidden-ceiling.html" target="_blank">Try the assessment</a></p>
         ${html.slice(start,html.indexOf('</section>',start)+10)}</main>
-        <script>const adminFetch=async()=>({ok:true,json:async()=>({rows:${JSON.stringify(rows)},funnel:${JSON.stringify(funnel)}})});
+        <script>const adminFetch=async()=>({ok:true,json:async()=>({rows:${JSON.stringify(rows)},funnel:${JSON.stringify(funnel)},...${local ? "await (await fetch('/preview-activity')).json()" : '{}'}})});
         ${await read('js/leader-assessments.js')}
         window.loadLeaderAssessments();</script>`;
       res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
@@ -107,11 +134,23 @@ const server = http.createServer(async (req,res) => {
     if (url.pathname==='/api/contact' && req.method==='POST') {
       let raw=''; for await(const chunk of req) {raw+=chunk;if(raw.length>50000)return json(res,413,{error:'Too large'});}
       const body=JSON.parse(raw);
+      const tracked=local && body.analyticsConsent===true && body.assessment_version===VERSION &&
+        /^[a-f0-9-]{36}$/i.test(body.analyticsAttempt||'');
+      if(tracked && body.action==='hc_metrics'){
+        if(body.event==='pdf') await local.sql`UPDATE leader_funnel SET pdf_clicked_at=NOW() WHERE attempt=${body.analyticsAttempt} AND completed_at IS NOT NULL AND pdf_clicked_at IS NULL`;
+        else await storeActivity(local.sql,body.analyticsAttempt,VERSION,body.activity);
+      }
       if(['track_click','hc_metrics'].includes(body.action)) return json(res,200,{ok:true});
       if(body.assessment_version!==VERSION || body.config_sig!==configSignature())return json(res,409,{error:'Refresh',code:'config_mismatch'});
       const result=scoreAssessment(body.answers);
       if(!result)return json(res,400,{error:'Complete all questions'});
-      return json(res,200,{ok:true,result,scores:result.scores,resultToken:sealResult(result,secret),emailSent:false});
+      const id=body.submissionId;
+      if (id && simulatedAttempts.has(id)) return json(res,200,simulatedAttempts.get(id));
+      if(tracked) await storeActivity(local.sql,body.analyticsAttempt,VERSION,body.activity,true);
+      const response={ok:true,result,scores:result.scores,resultToken:sealResult(result,secret),emailSent:false};
+      if (id) simulatedAttempts.set(id,response);
+      if (req.headers['x-preview-retry']==='1') return json(res,503,{error:'We couldn’t confirm your submission. Your answers are still here. Check your connection and try again.'});
+      return json(res,200,response);
     }
     if(url.pathname==='/api/contact' && url.searchParams.get('action')==='verify_result_v2'){
       const result=openResult(url.searchParams.get('token'),secret);
@@ -125,16 +164,32 @@ const server = http.createServer(async (req,res) => {
     if(url.pathname.startsWith('/api/'))return json(res,200,{});
     const name=url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname);
     // Serve only public assessment pages and static assets, no config, backups or private files.
-    if(!/^\/(?:Hidden-Ceiling\.html|leaders-hidden-ceiling\.html|leadership-center-assessment\.html|index\.html|results\.html|favicon\.ico|(?:js|css|assets)\/[\w./-]+)$/.test(name)||name.split('/').includes('..'))return json(res,404,{error:'Not found'});
+    if(!/^\/(?:Hidden-Ceiling\.html|leaders-hidden-ceiling\.html|leadership-center-assessment\.html|index\.html|privacy\.html|results\.html|favicon\.ico|(?:js|css|assets)\/[\w./-]+)$/.test(name)||name.split('/').includes('..'))return json(res,404,{error:'Not found'});
     const file=path.join(root,name);
     let data=await fs.readFile(file);
     if(name.endsWith('.html')){
       const banner='<div style="pointer-events:none;background:#263444;color:white;text-align:center;padding:8px;z-index:99999;font:14px sans-serif">Local review only. Use fictional details. Progress stays in this browser. No email is sent.</div>';
       const stub='<script>window.turnstile={render(s,o){window.__previewCaptcha=o; o.callback("local-review");return 1;},reset(){window.__previewCaptcha?.callback("local-review");}};</script>';
+      if(local && name==='/leaders-hidden-ceiling.html') data=data.toString().replace('</body>',`
+      <script>
+        window.yjcAnalyticsAllowed=()=>localStorage.getItem('yjc_analytics_consent')==='granted';
+        const demo=document.createElement('div');
+        demo.style='margin:16px 0;padding:12px 16px;background:#e8f1ec;color:#21483e;border-radius:8px;font-size:14px';
+        function choice(){
+          demo.innerHTML='Local preview · '+(window.yjcAnalyticsAllowed()?'Question activity enabled.':'Allow anonymous question activity for this preview?')+' <button type="button" style="color:#164737;text-decoration:underline;padding:6px">'+(window.yjcAnalyticsAllowed()?'Disable':'Allow')+'</button>';
+          demo.querySelector('button').onclick=()=>{localStorage.setItem('yjc_analytics_consent',window.yjcAnalyticsAllowed()?'denied':'granted');window.dispatchEvent(new Event('yjc-consent-change'));choice()};
+        }
+        choice();document.querySelector('#hc-assessment-form').before(demo);
+      </script></body>`);
+      const retryDemo = name==='/leaders-hidden-ceiling.html' && url.searchParams.get('demo')==='retry';
+      if(retryDemo) data=data.toString().replace('</head>',`<script>
+        const originalFetch=window.fetch;
+        window.fetch=(url,options)=>{if(url==='/api/contact' && options?.body?.includes('hidden_ceiling'))options.headers['X-Preview-Retry']='1';return originalFetch(url,options)};
+        </script></head>`);
       data=data.toString().replace(/<link[^>]+rel="preconnect"[^>]*>/g,'')
         .replace('<head>',`<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'">`)
         .replace('</head>',`<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(a && a.origin!==location.origin){e.preventDefault();alert('External links are off in this local review.')}} ,true)</script></head>`)
-        .replace(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com[^"]+"[^>]*><\/script>/g,'').replace(/<script[^>]+src="js\/(?:gtm|visit-tracker)\.js[^"]*"[^>]*><\/script>/g,'').replace('</head>',stub+'</head>').replace('</body>',banner+'</body>');
+        .replace(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com[^"]+"[^>]*><\/script>/g,'').replace(/<script[^>]+src="js\/(?:gtm|visit-tracker)\.js[^"]*"[^>]*><\/script>/g,'').replace('</head>',stub+'</head>').replace('</body>',(retryDemo ? banner.replace('Local review only.', 'Retry demo · The first submission will simulate a lost confirmation. Select Try again.') : banner)+'</body>');
     }
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
   }catch{json(res,404,{error:'Not found'});}

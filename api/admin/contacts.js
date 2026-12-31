@@ -1,3 +1,4 @@
+import { readPerformance } from '../_hidden-ceiling-activity.js';
 import crypto from 'crypto';
 import { sql } from '../_db.js';
 import { requireAuth } from '../_auth.js';
@@ -114,6 +115,15 @@ async function handleAnalytics(req, res) {
       FROM generate_series(DATE_TRUNC('week', NOW()) - (${weeks - 1} || ' weeks')::interval, DATE_TRUNC('week', NOW()), '1 week'::interval) AS gs(week_start)
       LEFT JOIN subscribers s ON DATE_TRUNC('week', s.created_at AT TIME ZONE 'UTC') = gs.week_start
       GROUP BY gs.week_start ORDER BY gs.week_start`;
+    // Completed attempts, including those without analytics consent. Keep subscriber data separate.
+    const hiddenCeiling = await sql`
+      SELECT to_char(date_trunc('week',completed_at AT TIME ZONE 'UTC'),'YYYY-MM-DD') AS week,
+        result->>'version' AS version, result_center AS outcome, count(*)::int AS completions,
+        count(clicked_at)::int AS clicks, count(booked_at)::int AS bookings
+      FROM leader_assessments
+      WHERE completed_at >= (date_trunc('week', NOW() AT TIME ZONE 'UTC') -
+        (${weeks-1} * INTERVAL '1 week')) AT TIME ZONE 'UTC'
+      GROUP BY 1,2,3 ORDER BY 1`;
     const assessmentsOverTime = await sql`
       SELECT TO_CHAR(DATE_TRUNC('week', gs.week_start), 'YYYY-MM-DD') AS week, COUNT(s.id)::int AS count
       FROM generate_series(DATE_TRUNC('week', NOW()) - (${weeks - 1} || ' weeks')::interval, DATE_TRUNC('week', NOW()), '1 week'::interval) AS gs(week_start)
@@ -136,7 +146,7 @@ async function handleAnalytics(req, res) {
       if (key in resultCenterCounts) resultCenterCounts[key] = row.count;
     }
     const dripStepDistribution = await sql`SELECT drip_step AS step, COUNT(*)::int AS count FROM subscribers WHERE drip_step IS NOT NULL GROUP BY drip_step ORDER BY drip_step`;
-    return res.status(200).json({ subscribersOverTime, assessmentsOverTime, contactsOverTime, bookingsOverTime, resultCenterCounts, dripStepDistribution, visitDaily, visitWeekly, visitMonthly, visitTotals, visitUserTypes, visitDayOfWeek, visitHourOfDay });
+    return res.status(200).json({ hiddenCeiling, subscribersOverTime, assessmentsOverTime, contactsOverTime, bookingsOverTime, resultCenterCounts, dripStepDistribution, visitDaily, visitWeekly, visitMonthly, visitTotals, visitUserTypes, visitDayOfWeek, visitHourOfDay });
   } catch (err) {
     console.error('analytics GET error:', err);
     return res.status(500).json({ error: 'Database error' });
@@ -203,7 +213,7 @@ export default async function handler(req, res) {
       WHERE ${cursor}::uuid IS NULL OR (completed_at,id) <
         (SELECT completed_at,id FROM leader_assessments WHERE id=${cursor}::uuid)
       ORDER BY completed_at DESC,id DESC LIMIT 100`;
-    let funnel;
+    let funnel,performance;
     if (!cursor) {
       try {
         funnel = await sql`
@@ -213,8 +223,9 @@ export default async function handler(req, res) {
           WHERE started_at >= NOW() - days * INTERVAL '1 day'
           GROUP BY version, days`;
       } catch { funnel = null; }
+      try { performance=await readPerformance(sql); } catch { performance=null; }
     }
-    return res.status(200).json({rows,funnel,next:rows.length===100 ? rows[99].id : null});
+    return res.status(200).json({rows,funnel,performance,next:rows.length===100 ? rows[99].id : null});
   }
 
   // Analytics sub-resource

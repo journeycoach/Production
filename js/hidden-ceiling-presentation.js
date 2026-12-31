@@ -1,4 +1,4 @@
-import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=14';
+import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=16';
 
 export const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -99,7 +99,15 @@ function observations({ points, scores, leastScores, pressureScores }) {
   }
   const mixedCenters = keys.filter(k => scores[k] >= 3 && leastScores?.[k] >= 3);
   const least = mixedCenters.sort((a,b) => leastScores[b]-leastScores[a])[0] || keys.find(k => leastScores?.[k] >= 5);
-  if (least) {
+  const tied = mixedCenters.filter(k=>leastScores[k] === leastScores[least]);
+  if (tied.length > 1) {
+    const subject = tied.length === 3 ? 'all three centers' : tied.map(k=>names[k]).join(' and ');
+    items.push({
+      kind:'least', title:'How your focus varies by situation',
+      text:`You ranked ${subject} as both most natural and least natural in different situations. Each appeared as your least natural choice in ${leastScores[least]} of nine situations.`,
+      prompt:'Think of two situations where you responded differently. What drew your attention in each, and what might you have missed?'
+    });
+  } else if (least) {
     const count = leastScores[least], most = scores[least];
     const mixed = most >= 3;
     items.push({
@@ -127,6 +135,60 @@ function focusDetail(focus, scores) {
     a === 6 ? 'This perspective came to the foreground fairly consistently.' :
     'You also drew on other perspectives in four situations.';
   return focus.detail + ' ' + emphasis;
+}
+
+// The same practice appears in the printable guide. Only the personal cue uses rankings.
+const stretches = {
+  head: [
+    'Before you settle on a recommendation this week, ask someone affected by it how they see the decision. Listen before explaining your reasoning.',
+    'What did I learn about their experience that I couldn’t see in the facts alone?'
+  ],
+  heart: [
+    'When you sense hesitation this week, write down what you saw or heard. Then ask the other person what was on their mind.',
+    'What did I observe, and what did I assume it meant?'
+  ],
+  action: [
+    'The next time you feel ready to act this week, pause. Invite a colleague to offer a different view and repeat it back before you decide.',
+    'What did the pause help me see, and how did it affect my next step?'
+  ],
+  head_heart: [
+    'This week, choose a decision you’ve been discussing. Before the meeting ends, agree on one small step, who will take it and when you’ll check back.',
+    'What can we try now that will teach us something useful?'
+  ],
+  head_action: [
+    'Before you put a plan into motion this week, ask someone who will carry it out what excites them and what worries them.',
+    'How might I adjust the plan in light of what I heard?'
+  ],
+  heart_action: [
+    'When you feel an urge to fix a problem for someone this week, ask what they’ve already tried and what help they want.',
+    'Which assumption about what they needed did I check before stepping in?'
+  ],
+  inconclusive: [
+    'This week, choose a routine decision. Name one fact, one person’s experience and one possible next step. Try it again when the pressure rises.',
+    'Which perspective was hardest to bring to mind under pressure, and what did it add?'
+  ]
+};
+
+function leadershipStretch(center, result) {
+  const [practice, prompt] = stretches[center];
+  const keys = Object.keys(names);
+  const pressure = keys.find(k => result.pressureScores?.[k] === 3);
+  const least = keys.filter(k => result.leastScores?.[k] >= 5)[0];
+  let cue = '';
+  if (pressure) {
+    cue = {
+      head: 'Try this when you feel the pull to analyze a decision under pressure.',
+      heart: 'Try this when you find yourself reading the room under pressure.',
+      action: 'Try this when pressure makes you want to act right away.'
+    }[pressure];
+  } else if (least) {
+    cue = {
+      head: 'As you practice, check one assumption against the facts.',
+      heart: 'As you practice, notice whose experience you may be missing.',
+      action: 'As you practice, name one step you’re ready to take.'
+    }[least];
+  }
+  return {title:'Your Leadership Stretch', practice, prompt, cue};
 }
 
 export function resultView(result) {
@@ -166,6 +228,7 @@ export function resultView(result) {
     focus: { ...focus, title, detail: result.leastScores
       ? detail.replace('of your choices', 'of your Most selections') : detail },
     order, selected, label, scoring, points, rule, sharesNote: focus.weighted ? sharesNote : '',
+    stretch: leadershipStretch(focus.center, result),
     observations: observations({ ...result, points: focus.weighted && result.scores, scores: mostCounts }),
     ranks: result.leastScores && order.map(k => {
       const most = mostCounts[k], least = result.leastScores[k];
@@ -196,7 +259,9 @@ export function sectionsHtml(view) {
     <p>${e(item.text)}</p><p>${e(item.prompt)}</p></section>`).join('');
   return view.sections.map(([heading,body],i) => `
     ${i === 3 ? extra : ''}<section class="results-card"><h2 class="results-card-label">${e(heading)}</h2>
-    <p>${e(body)}</p>${i === 3 ? `<p style="margin-top:1em">${e(view.next)}</p>` : ''}</section>`).join('') + ranking;
+    <p>${e(body)}</p>${i === 3 ? `<p style="margin-top:1em">${e(view.next)}</p>` : ''}</section>`).join('') + ranking +
+    `<section class="results-card"><h2>${e(view.stretch.title)}</h2><p>${e(view.stretch.practice)}</p>
+    ${view.stretch.cue ? `<p>${e(view.stretch.cue)}</p>` : ''}<p><em>${e(view.stretch.prompt)}</em></p></section>`;
 }
 
 // Inline styles and presentation tables keep the message usable without web fonts or external images.
@@ -220,9 +285,7 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
       <tbody>${v.ranks.map(([title,...values],i)=>`<tr bgcolor="${i%2?'#f6f4ee':'#fcfbf8'}">
         <th scope="row" style="padding:10px 3px">${e(title)}</th>
         ${values.map((n,j)=>`<td style="padding:10px 3px;${j===0 && !v.focus.weighted?'background:#e1eee6;font-weight:bold;font-size:18px':''}">${n}</td>`).join('')}${v.points ? `<td style="font-weight:bold;background:#e1eee6">${v.points[i]}</td>` : ''}</tr>`).join('')}</tbody>
-    </table>
-    <p style="margin:0;color:#54675f;font-size:14px">${e(v.scoring)} ${e(v.sharesNote)}</p>
-    ${v.rule ? `<p style="margin:12px 0 0;color:#143c35;font-size:15px"><strong>Why this result?</strong> ${e(v.rule)}</p>` : ''}` : '';
+    </table>` : '';
   const [prompt,question] = v.sections[3];
   const guide = v.guides[0];
   const [observation] = v.observations;
@@ -265,6 +328,12 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
       <table ${table}><tr><td bgcolor="#f6efe1" style="padding:18px;border-left:4px solid #be9555">
         <h2 style="margin:0 0 10px;${label};color:#845f2c">${e(prompt)}</h2>
         <p style="margin:0;font:italic 22px/1.35 ${serif};color:#143c35">${e(question)}</p>
+      </td></tr></table>
+      <table ${table} style="margin-top:20px"><tr><td bgcolor="#e9f2ed" style="padding:18px;border-left:4px solid #347365">
+        <h2 style="${heading}">${e(v.stretch.title)}</h2>
+        <p style="margin:0">${e(v.stretch.practice)}</p>
+        ${v.stretch.cue ? `<p style="margin:8px 0 0">${e(v.stretch.cue)}</p>` : ''}
+        <p style="margin:12px 0 0;font:italic 19px/1.4 ${serif};color:#143c35">${e(v.stretch.prompt)}</p>
       </td></tr></table>
       <p style="margin:14px 0 0">${e(v.next)}</p>
     </td></tr>
