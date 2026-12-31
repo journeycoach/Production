@@ -170,6 +170,13 @@ async function init() {
     if (stored) { const parsed = JSON.parse(stored); if(!valid(parsed)) throw new Error('Saved draft format is not supported. No changes have been made.'); draft = upgradeConfig(parsed); }
     render(); $('editor').disabled = false; $('save').disabled = false; $('publish').disabled = false;
     $('status').textContent = stored ? 'Saved draft loaded.' : 'New draft — add your structure, then save.';
+    const target = globalThis.location?.hash;
+    if (target === '#preview') $('preview').click();
+    if (target === '#questions' || target === '#profiles') {
+      const section = $(target === '#questions' ? 'sections' : 'lenses').closest('section');
+      section.style.scrollMarginTop = '100px';
+      section.scrollIntoView();
+    }
   } catch(error) { $('status').textContent = error.message; }
 }
 init();

@@ -21,6 +21,15 @@
       #subscriber-tabs .page-tab { flex:auto; padding:10px; }
       [data-panel="subscribers"] .card-title select { flex:1 1 125px; }
     }
+    .lens-summary { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; }
+    .lens-summary h2 { margin:0 0 6px; }
+    .lens-summary p, .lens-note { margin:0; font-size:.9rem; color:var(--admin-muted); }
+    .lens-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin:22px 0; }
+    .lens-tools a { display:block; border:1px solid var(--admin-border); background:var(--admin-card-bg-soft); border-radius:10px; padding:18px; font-size:.9rem; color:var(--admin-muted); line-height:1.55; }
+    .lens-tools strong { display:block; margin-bottom:5px; color:var(--admin-text); font-size:1rem; }
+    .lens-tools a:hover, .lens-tools a:focus-visible { border-color:var(--admin-accent); }
+    .lens-tools a:is(:hover,:focus-visible) strong { color:var(--admin-accent); }
+    @media(max-width:680px) { .lens-tools { grid-template-columns:1fr; } }
     #subscriber-tabs .page-tabs { margin-bottom:0; }
     .inactive-tabs { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 18px; padding-top:14px; border-top:1px solid var(--admin-border); }
     .inactive-tabs span { font-size:.82rem; color:var(--admin-muted); font-weight:600; }
@@ -213,7 +222,6 @@
       <a href="posts.html">Blog</a>
       <a href="testimonials.html">Testimonials</a>
       <a href="tools.html">Tools</a>
-      <a href="identity-ceiling.html">Identity Ceiling</a>
       <a href="bookmarks.html">Bookmarks</a>
       <a href="lead-dashboard.html">Reporting</a>
       <a href="site.html">Site</a>
@@ -230,6 +238,7 @@
       <nav id="subscriber-tabs" aria-label="Subscriber lists and assessments">
         <div class="page-tabs" id="current-tabs">
           <button type="button" class="page-tab is-active" data-tab="leader-assessments">Leader’s Hidden Ceiling</button>
+          <button type="button" class="page-tab" data-tab="leadership-lens">Leadership Lens</button>
           <button type="button" class="page-tab" data-tab="subscribers">All Subscribers</button>
           <button type="button" class="page-tab" data-tab="free-guide">Free Guide</button>
         </div>
@@ -257,6 +266,23 @@
         <button type="button" data-tab="identity-ceiling">Subscribers</button>
         <a href="identity-ceiling.html">Edit questions and result profiles →</a>
       </div>
+
+      <section class="page-tab-panel card" data-panel="leadership-lens">
+        <div class="lens-summary">
+          <div>
+            <h2>Leadership Lens</h2>
+            <p>Three scenarios · Six questions · Three leadership lenses</p>
+          </div>
+          <a class="btn btn-ghost" href="/Leadership-Lens.html" target="_blank" rel="noopener">View assessment ↗</a>
+        </div>
+        <div class="lens-tools">
+          <a href="leadership-lens.html"><strong>Assessment editor →</strong>Edit the introduction and instructions, save a draft or publish wording.</a>
+          <a href="leadership-lens.html#questions"><strong>Questions &amp; answers →</strong>Review each scenario, answer choice and scoring assignment.</a>
+          <a href="leadership-lens.html#profiles"><strong>Result profiles →</strong>Edit the strengths, blind spots and next steps for each lens.</a>
+          <a href="leadership-lens.html#preview"><strong>Preview draft →</strong>Try the saved questions without publishing changes.</a>
+        </div>
+        <p class="lens-note">Participants see their results in their browser. Leadership Lens does not save individual responses or add participants to the subscriber list.</p>
+      </section>
 
       <section class="page-tab-panel card is-active" data-panel="leader-assessments">
         <h2>Leader’s Hidden Ceiling</h2>
@@ -1096,7 +1122,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/admin.js?v=assessment-nav-1"></script>
   <script src="js/leader-assessments.js"></script>
   <script>
     requireAdminAuth();
