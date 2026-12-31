@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Identity Ceiling Assessment — Admin</title>
-  <link rel="stylesheet" href="css/admin.css?v=2" />
+  <link rel="stylesheet" href="css/admin.css?v=3" />
   <style>
     .tabs { display: flex; gap: 10px; margin-bottom: 24px; border-bottom: 1px solid var(--admin-border); }
     .tab-btn { background: none; border: none; border-bottom: 3px solid transparent; color: var(--admin-muted); cursor: pointer; font-size: 1rem; padding: 10px 18px; transition: all 0.2s; font-weight: 500; margin-bottom: -1px; }
@@ -86,14 +86,14 @@
 
     <nav class="admin-nav" aria-label="Admin sections">
       <a href="dashboard.html">Dashboard</a>
+      <a href="subscribers.html?tab=identity-ceiling" class="active">Assessments</a>
+      <a href="subscribers.html?tab=subscribers" data-subscriber-link>Subscribers</a>
       <a href="posts.html">Blog</a>
       <a href="testimonials.html">Testimonials</a>
       <a href="tools.html">Tools</a>
       <a href="bookmarks.html">Bookmarks</a>
       <a href="lead-dashboard.html">Reporting</a>
       <a href="site.html">Site</a>
-      <a href="contacts.html">Contacts</a>
-      <a href="subscribers.html?tab=identity-ceiling" class="active">Assessments</a>
     </nav>
 
     <main class="admin-main">
@@ -129,7 +129,7 @@
     </main>
   </div>
 
-  <script src="js/admin.js?v=assessment-nav-1"></script>
+  <script src="js/admin.js?v=subscriber-nav-1"></script>
   <script>
     requireAdminAuth();
 

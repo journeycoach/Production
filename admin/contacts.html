@@ -4,14 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contacts &amp; Email — Admin</title>
-  <link rel="stylesheet" href="css/admin.css?v=2" />
+  <title>Subscribers · Contacts — Admin</title>
+  <link rel="stylesheet" href="css/admin.css?v=3" />
   <style>
     /* ── Page tabs (same pattern as subscribers.html) ── */
-    .page-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    .subscriber-tools, .page-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
     .page-tab { background: var(--admin-card-bg); color: var(--admin-muted); border: 1px solid var(--admin-border); border-radius: 999px; padding: 10px 18px; font-size: 0.875rem; font-weight: 600; cursor: grab; transition: border-color 0.2s, color 0.2s, background-color 0.2s; }
+    a.page-tab, #subscriber-tools .page-tab { cursor:pointer; line-height:1.3; text-decoration:none; }
     .page-tab:hover { border-color: var(--admin-accent); color: var(--admin-text); }
     .page-tab.is-active { background: var(--admin-accent); color: var(--admin-bg); border-color: var(--admin-accent); }
+    .subscriber-tools { padding-bottom:16px; border-bottom:1px solid var(--admin-border); }
     .page-tab-panel { display: none; }
     .page-tab-panel.is-active { display: block; }
     .save-bar { position: sticky; bottom: 0; background: var(--admin-card-bg); border-top: 1px solid var(--admin-border); padding: 16px 24px; display: flex; align-items: center; gap: 16px; margin: 32px -24px -24px; }
@@ -51,21 +53,26 @@
 
     <nav class="admin-nav" aria-label="Admin sections">
       <a href="dashboard.html">Dashboard</a>
+      <a href="subscribers.html">Assessments</a>
+      <a href="subscribers.html?tab=subscribers" data-subscriber-link class="active">Subscribers</a>
       <a href="posts.html">Blog</a>
       <a href="testimonials.html">Testimonials</a>
       <a href="tools.html">Tools</a>
       <a href="bookmarks.html">Bookmarks</a>
       <a href="lead-dashboard.html">Reporting</a>
       <a href="site.html">Site</a>
-      <a href="contacts.html" class="active">Contacts</a>
-      <a href="subscribers.html">Assessments</a>
     </nav>
 
-    <main class="admin-main" style="max-width:1160px;">
+    <main class="admin-main" style="max-width:1300px;">
       <div class="admin-page-title">
-        <h1>Contacts &amp; Email <span id="unreadCount" style="font-size:1rem;font-weight:400;color:var(--admin-accent);"></span></h1>
+        <h1>Subscribers</h1>
         <a href="dashboard.html" class="back-link">&#8592; Dashboard</a>
       </div>
+      <nav class="subscriber-tools" aria-label="Subscriber tools">
+        <a class="page-tab" href="subscribers.html?tab=subscribers">All Subscribers</a>
+        <a class="page-tab is-active" href="contacts.html" aria-current="page">Contacts</a>
+      </nav>
+      <h2>Contacts <span id="unreadCount" style="font-size:1rem;font-weight:400;color:var(--admin-accent);"></span></h2>
 
       <div class="page-tabs" role="tablist">
         <button type="button" class="page-tab is-active" data-tab="submissions" role="tab" aria-selected="true">Contact Submissions</button>
@@ -136,7 +143,7 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-  <script src="js/admin.js?v=assessment-nav-1"></script>
+  <script src="js/admin.js?v=subscriber-nav-1"></script>
   <script>
     requireAdminAuth();
 
@@ -162,7 +169,7 @@
     let autoReplyLoaded = false;
 
     function setPageTab(tab) {
-      document.querySelectorAll('.page-tab').forEach(btn => {
+      document.querySelectorAll('button.page-tab').forEach(btn => {
         const active = btn.dataset.tab === tab;
         btn.classList.toggle('is-active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -173,7 +180,7 @@
       if (tab === 'auto-reply' && !autoReplyLoaded) loadAutoReplySettings();
     }
 
-    document.querySelectorAll('.page-tab').forEach(btn =>
+    document.querySelectorAll('button.page-tab').forEach(btn =>
       btn.addEventListener('click', () => setPageTab(btn.dataset.tab)));
 
     // Deep-link: ?tab=auto-reply

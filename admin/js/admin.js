@@ -178,12 +178,15 @@ function trackRecentAdminPage() {
   const pathname = window.location.pathname.split('/').pop() || 'dashboard.html';
   if (pathname === 'index.html' || pathname === 'dashboard.html') return;
 
-  const label = ADMIN_PAGE_LABELS[pathname];
+  const tab = new URLSearchParams(location.search).get('tab');
+  const personalList = pathname === 'subscribers.html' && tab === 'subscribers';
+  const label = personalList ? 'Subscribers' : ADMIN_PAGE_LABELS[pathname];
+  const path = personalList ? 'subscribers.html?tab=subscribers' : pathname;
   if (!label) return;
 
-  const recent = getRecentAdminItems().filter(item => item.path !== pathname);
+  const recent = getRecentAdminItems().filter(item => item.path !== path);
   recent.unshift({
-    path: pathname,
+    path,
     label,
     timestamp: Date.now()
   });
@@ -368,7 +371,7 @@ function initAdminNavSortable() {
   const links = nav.querySelectorAll('a');
   links.forEach(link => {
     const href = link.getAttribute('href') || '';
-    const key = href.split('?')[0].replace('.html', '').replace('/', '');
+    const key = link.hasAttribute('data-subscriber-link') ? 'subscriber-list' : href.split('?')[0].replace('.html', '').replace('/', '');
     link.setAttribute('data-nav', key);
   });
   
@@ -402,7 +405,9 @@ function initGlobalSearch() {
     { title: 'Reporting — Sales Funnel', desc: 'Visual funnel and conversion insight cards', url: 'lead-dashboard.html?tab=funnel' },
     { title: 'Site Console', desc: 'Manage page sections, navigation, and brand', url: 'site.html' },
     { title: 'Contacts', desc: 'View contact form submissions', url: 'contacts.html' },
-    { title: 'Assessments', desc: 'Manage assessment results, subscribers and campaigns', url: 'subscribers.html' },
+    { title: 'Subscribers', desc: 'Manage the email list and subscriber segments', url: 'subscribers.html?tab=subscribers' },
+    { title: 'Free Guide', desc: 'Edit the opt-in and delivery email', url: 'subscribers.html?tab=free-guide' },
+    { title: 'Assessments', desc: 'Manage assessments, results, Free Guide and archived campaigns', url: 'subscribers.html' },
     { title: 'Drip Campaigns', desc: 'Edit hidden ceiling drip emails', url: 'subscribers.html?tab=drip-campaigns' }
   ];
 
