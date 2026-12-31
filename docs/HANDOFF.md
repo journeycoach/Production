@@ -4,6 +4,11 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-31 · Codex, mobile homepage
+
+- Hidden Ceiling release 9cb7a48 is live. Verified all 15 PDFs and eight web assets on production.
+- Mobile homepage now shows only the rounded assessment button through 640px, with smaller text on short screens. Checked nine viewport sizes in Chrome. Desktop unchanged. Approved for GitHub and Vercel production. Assessment answer order stays unchanged.
+
 ## 2026-12-31 · Codex, Hidden Ceiling launch updates
 
 - Release includes Phase 1 submission and recovery improvements, consent-based Question Performance, admin reporting, shorter results emails and Your Leadership Stretch across seven profiles and 15 ordered PDFs. Historical attempts have no timing backfill.

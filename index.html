@@ -216,6 +216,12 @@
             100% { box-shadow: 0 4px 20px rgba(199,169,107,0.35), 0 0 0 0 rgba(199,169,107,0); }
         }
         @media (max-width: 640px) {
+            /* The rounded assessment link is the only mobile hero action. */
+            #hero .hero-btns { display: none; }
+            @media (max-height: 640px) {
+                #hero .hero-content h1 { font-size: clamp(1.6rem, 5.5vh, 2.2rem); }
+                #hero .hero-content p { font-size: clamp(1rem, 3.4vh, 1.35rem); }
+            }
             #hc-float-btn {
                 top: auto;
                 bottom: 24px; width: min(94vw, 380px); box-sizing:border-box; justify-content:center; text-align:center;
