@@ -1,5 +1,5 @@
-import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=13';
-import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=14';
+import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=14';
+import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=15';
 
 const icons = [
   `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>`,
@@ -53,10 +53,17 @@ async function init() {
   const [prompt, question] = v.sections[3];
   const guide = v.guides[0];
   const maximum = v.focus.weighted ? 27 : 9;
-  const scores = Object.entries(names).map(([key,label]) => [label,result.scores[key]]);
+  const scores = v.order.map(key => [names[key],result.scores[key],Object.keys(names).indexOf(key)+4]);
   const shareUrl = encodeURIComponent(new URL('/leaders-hidden-ceiling.html', location.origin).toString());
   const shareText = encodeURIComponent('Explore your leadership focus and possible Hidden Ceilings with Your Journey Coach.');
   document.title = 'Your Leadership Focus | Your Journey Coach';
+  function insights(featured) {
+    const items = v.observations.filter(item=>Boolean(item.contrast) === featured);
+    return items.length ? `<div class="observations${featured?' contrast':''}">
+      ${items.map(item=>`<article><h2>${esc(item.title)}</h2><p>${esc(item.text)}</p>
+        <p class="invitation">${esc(item.prompt)}</p></article>`).join('')}
+    </div>` : '';
+  }
   const container = document.getElementById('results-content');
   container.innerHTML = `
  <div class="focus-banner"><div class="wrap">
@@ -65,20 +72,15 @@ async function init() {
     ${!newVersion ? '<p class="detail">These counts come from the earlier nine questions. The reflections below use the revised wording.</p>' : ''}
     </div>
  <section class="scores"><p class="kicker">${v.focus.weighted ? 'Share of 27 points' : v.ranks ? 'Most natural responses' : 'Focus responses'}</p>
- ${scores.map(([key,n],i)=>`<div class="score">${icons[i+4]}<strong>${esc(key)}</strong><span><i style="width:${n*100/maximum}%"></i></span><b>${v.focus.weighted ? Math.round(n*100/maximum)+'%' : n+' <small>/ 9</small>'}</b></div>`).join('')}
+ ${scores.map(([key,n,icon])=>`<div class="score">${icons[icon]}<strong>${esc(key)}</strong><span><i style="width:${n*100/maximum}%"></i></span><b>${v.focus.weighted ? Math.round(n*100/maximum)+'%' : n+' <small>/ 9</small>'}</b></div>`).join('')}
  ${v.ranks ? `<details><summary>${v.points ? 'How your result was calculated' : 'How you ranked all responses'}</summary><table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th>${v.points ? '<th>Points</th>' : ''}</tr></thead><tbody>${v.ranks.map(([k,...nums],i)=>`<tr><th>${k}</th>${nums.map(n=>'<td>'+n+'</td>').join('')}${v.points ? '<td><strong>'+v.points[i]+'</strong></td>' : ''}</tr>`).join('')}</tbody></table>
  <p>${esc(v.scoring)} ${esc(v.sharesNote)}</p>
  ${v.rule ? `<p><strong>Why this result?</strong> ${esc(v.rule)}</p>` : ''}</details>` : ''}</section></div></div>
  <div class="insights"><p class="kicker assessment-label">${newVersion ? 'The Leader’s Hidden Ceiling Assessment' : 'Leadership Center Assessment'}</p>
+ ${insights(true)}
  <div class="cards">${v.sections.slice(0,3).map(([h,t],i)=>`<article>${icons[i]}<h2>${esc(h)}</h2><p>${esc(t)}</p></article>`).join('')}</div>
  <p class="note">${esc(v.limitation)}</p>
- ${v.observations.length ? `<div class="observations">
-   ${v.observations.map(item => `<article>
-     <h2>${esc(item.title)}</h2>
-     <p>${esc(item.text)}</p>
-     <p class="invitation">${esc(item.prompt)}</p>
-   </article>`).join('')}
- </div>` : ''}
+ ${insights(false)}
  <section class="reflection"><div class="row">${icons[3]}<p class="kicker">${esc(prompt)}</p></div><h2>${esc(question)}</h2><p>${esc(v.next)}</p></section>
  <div class="next"><article class="guide"><img src="/assets/images/hidden-ceiling-guide.webp" alt=""><div><h2>${esc(guide.label)}</h2><p>Three practical shifts to try in your next leadership conversation.</p><a class="button pdf" href="${esc(guide.url)}" download>Download guide (PDF) ↓</a></div></article>
  <article class="gold"><h2>Explore your next step</h2><p>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p><a class="button" href="${esc(calendly)}" id="results-calendly-btn" target="_blank" rel="noopener noreferrer">Schedule an Alignment Call →</a></article></div>
@@ -90,6 +92,18 @@ async function init() {
     <p class="retake-link"><a href="/leaders-hidden-ceiling.html">Retake the assessment</a></p></div></div>`;
   document.getElementById('results-loading').style.display = 'none';
   container.style.display = 'block';
+  // Read the existing choice locally. Never load an analytics tag on a private result URL.
+  const analyticsAttempt = ownResult && session('hc_metrics_attempt');
+  if (analyticsAttempt) container.querySelector('.pdf').addEventListener('click', () => {
+    try {
+      if (localStorage.getItem('yjc_analytics_consent') !== 'granted') return;
+      fetch('/api/contact', {method:'POST',keepalive:true,referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'hc_metrics',event:'pdf',analyticsAttempt,
+          analyticsConsent:true,assessment_version:result.version})}).catch(()=>{});
+    } catch { /* The download works without storage or analytics. */ }
+  });
+
   document.getElementById('copy-link-btn').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(decodeURIComponent(shareUrl));

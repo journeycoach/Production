@@ -12,6 +12,10 @@
     a.page-tab, #subscriber-tools .page-tab { cursor:pointer; line-height:1.3; text-decoration:none; }
     .page-tab:hover { border-color: var(--admin-accent); color: var(--admin-text); }
     .page-tab.is-active { background: var(--admin-accent); color: var(--admin-bg); border-color: var(--admin-accent); }
+    #lhc-funnel {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px;margin:14px 0}
+    #lhc-funnel div {padding:16px;border-radius:10px;background:var(--admin-card-bg-soft);border:1px solid var(--admin-border)}
+    #lhc-funnel strong {display:block;font-size:1.8rem;color:var(--admin-accent);margin-top:6px}
+    #lhc-funnel small {display:block;color:var(--admin-muted)}
     #lhc-distribution div { padding:12px; border:1px solid var(--admin-border);border-radius:10px; }
     #lhc-distribution strong { font-size:1.4rem;color:var(--admin-accent); }
     #lhc-rows td { vertical-align:top; padding:12px; border-bottom:1px solid var(--admin-border); }
@@ -291,6 +295,20 @@
 
       <section class="page-tab-panel card is-active" data-panel="leader-assessments">
         <h2>Leader’s Hidden Ceiling</h2>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <h3 style="margin:0">Assessment activity</h3>
+          <select id="lhc-days" class="form-control" style="width:auto" aria-label="Assessment start period">
+            <option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option><option value="365">Last 365 days</option>
+          </select>
+          <span id="lhc-scope"></span>
+        </div>
+        <div id="lhc-funnel" aria-live="polite"></div>
+        <details style="margin-bottom:22px"><summary style="cursor:pointer">How activity is counted</summary>
+          <p>Includes attempts started with analytics consent in the selected period and scoring version, from the day tracking begins. Returning to a saved attempt counts once. Completion rate is the share of those starts that reached a saved result.</p>
+          <p>PDF clicks count the first download click on the original browser’s results page per completed attempt. Direct email links and file saves are outside this count. The participant filters below don’t change these totals.</p>
+        </details>
+        <h3>Participant records · All dates</h3>
         <p>Each attempt is listed separately. Select a name to see ranked answers. Only the results email is sent.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <input class="form-control" style="flex:1;min-width:180px" type="search" id="lhc-search" aria-label="Search name, email or source" placeholder="Name, email or source">
@@ -310,7 +328,7 @@
         <div id="lhc-distribution" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"></div>
         <details style="margin:18px 0"><summary style="cursor:pointer">Question analysis by version</summary><div id="lhc-analysis" style="overflow:auto"></div></details>
         <p>Same positions means the same Most and Least slots were selected in all nine situations. This flag has no effect on scoring.</p>
-        <p>Scores appear in Head / Heart / Action order. Points use 2 for Most, 1 for Middle and 0 for Least. Earlier results show Most counts. Call activity reflects tracked links only.</p>
+        <p>Individual results list the highest scores first. Filters and totals group the same centers together in any order. Points use 2 for Most, 1 for Middle and 0 for Least. Earlier results show Most counts. Call activity reflects tracked links only.</p>
         <div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Participant</th><th>Completed</th><th>Outcome</th><th>Email status</th><th>Call clicked</th><th>Booked</th><th>Source</th></tr></thead>
           <tbody id="lhc-rows"></tbody></table></div>
         <div style="margin-top:16px"><button class="btn btn-secondary" id="lhc-prev">Previous</button>
@@ -1138,7 +1156,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="js/admin.js?v=subscriber-nav-1"></script>
-  <script src="js/leader-assessments.js?v=5"></script>
+  <script src="js/leader-assessments.js?v=7"></script>
   <script>
     requireAdminAuth();
 

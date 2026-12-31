@@ -436,6 +436,31 @@ async function handleSubscribe(req, res) {
   return res.status(200).json({ ok: true });
 }
 
+function funnelAttempt(body) {
+  return body?.analyticsConsent === true && typeof body.analyticsAttempt === 'string'
+    && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(body.analyticsAttempt)
+    ? body.analyticsAttempt : null;
+}
+
+async function handleFunnel(req,res) {
+  const id = funnelAttempt(req.body);
+  const event = req.body.event;
+  if (!id || !['start','pdf'].includes(event) || req.body.assessment_version !== VERSION)
+    return res.status(400).json({error:'Invalid event'});
+  const limit = await enforceSubmissionRateLimit(req,'hc_metrics',null,{maxPerHour:120});
+  if (!limit.allowed) return res.status(429).json({error:'Too many events'});
+  await runMigrations();
+  if (event === 'start') {
+    await sql`DELETE FROM leader_funnel WHERE started_at < NOW() - INTERVAL '365 days'`;
+    await sql`INSERT INTO leader_funnel (attempt,version) VALUES (${id},${VERSION})
+      ON CONFLICT (attempt) DO NOTHING`;
+  } else {
+    await sql`UPDATE leader_funnel SET pdf_clicked_at=NOW()
+      WHERE attempt=${id} AND version=${VERSION} AND completed_at IS NOT NULL AND pdf_clicked_at IS NULL`;
+  }
+  return res.status(200).json({ok:true});
+}
+
 async function handleHiddenCeiling(req, res) {
   const { name, email, company, answers, attribution, preview, 'cf-turnstile-response': turnstileToken } = req.body || {};
   const source = cleanText(req.body?.source || 'leaders-hidden-ceiling', 120);
@@ -517,6 +542,15 @@ async function handleHiddenCeiling(req, res) {
   } catch (err) {
     console.error('Assessment storage unavailable', err.code);
     return res.status(503).json({error:'We could not save your assessment. Please try again.'});
+  }
+
+  // Only a successfully stored assessment can complete a tracked start.
+  const analyticsAttempt = funnelAttempt(req.body);
+  if (analyticsAttempt) {
+    try {
+      await sql`UPDATE leader_funnel SET completed_at=NOW()
+        WHERE attempt=${analyticsAttempt} AND version=${VERSION} AND completed_at IS NULL`;
+    } catch { console.warn('Assessment analytics unavailable'); }
   }
 
   // Send the same focus reflection as the results page.
@@ -822,6 +856,7 @@ export default async function handler(req, res) {
     if (action === 'subscribe') return handleSubscribe(req, res);
 
     // Route hidden ceiling assessment
+    if (action === 'hc_metrics') return await handleFunnel(req,res);
     if (action === 'hidden_ceiling') return handleHiddenCeiling(req, res);
 
     if (action === 'track_click') {

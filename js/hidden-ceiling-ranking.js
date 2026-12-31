@@ -1,5 +1,5 @@
-import { completeRanking } from './hidden-ceiling-core.js?v=13';
-import { escapeHtml } from './hidden-ceiling-presentation.js?v=14';
+import { completeRanking } from './hidden-ceiling-core.js?v=14';
+import { escapeHtml } from './hidden-ceiling-presentation.js?v=15';
 
 export function rankingCards(q) {
     return q.options.map(({text}, i) => `

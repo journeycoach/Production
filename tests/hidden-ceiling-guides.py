@@ -7,7 +7,7 @@ from pypdf import PdfReader
 root = Path(__file__).resolve().parents[1]
 views = json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {resultView} from './js/hidden-ceiling-presentation.js';
-console.log(JSON.stringify([[14,8,5],[5,14,8],[8,5,14],[12,10,5],[12,5,10],[5,12,10],[10,9,8]].map(
+console.log(JSON.stringify([[14,8,5],[5,14,8],[8,5,14],[12,10,5],[12,5,10],[5,12,10],[10,12,5],[10,5,12],[5,10,12],[10,9,8],[10,8,9],[9,10,8],[8,10,9],[9,8,10],[8,9,10]].map(
  ([head,heart,action])=>resultView({scores:{head,heart,action}}))));
 """],cwd=root))
 practice = {
@@ -63,8 +63,7 @@ address a{background:#d5ad6e;padding:11pt;color:#143c35;border-radius:5pt;white-
 def guide(v):
     focus, subtitle = v['focus']['title'].split(' · ')
     center = v['focus']['center']
-    symbols = ''.join(icons[4+i] for i,k in enumerate(['head','heart','action'])
-                      if center == 'inconclusive' or k in center.split('_'))
+    symbols = ''.join(icons[4+['head','heart','action'].index(k)] for k in v['selected'])
     size = 32 if len(focus)>16 else 46 if '+' in focus else 65
     style = css + f"""
     section:first-of-type article {{padding:10pt 13pt;margin-bottom:8pt}}
@@ -79,7 +78,7 @@ def guide(v):
     """
     s=f'<meta charset="utf-8"><base href="{root.as_uri()}/"><title>{focus} | The Leader’s Hidden Ceiling</title><link rel="stylesheet" href="css/fonts.css"><style>{style}</style>'
     s+=page(1,f'<figure><b>Your leadership focus</b><h1>{focus}</h1><em>{subtitle}</em><aside>{symbols}</aside></figure><main>'+''.join(card(icons[i],*x) for i,x in enumerate(v['sections'][:3]))+f"<p>{v['limitation']}</p><blockquote><b>{icons[3]}{v['sections'][3][0]}</b><em>{v['sections'][3][1]}</em></blockquote><div class='method'><b>How the current assessment is scored</b>{v['scoring']} {v['rule']}<br>{v['sharesNote']}</div></main>")
-    s+=page(2,f'<figure><b>{focus} &nbsp; / &nbsp; Leadership practice</b><h3>Three shifts to try</h3>Choose one to try this week. Start with a real decision or conversation.</figure><main>'+''.join(card('0'+str(i),*x) for i,x in enumerate(practice[center],1))+f'''<b>One step I’ll take this week</b><hr><hr><div style="margin-top:16pt"><h2>After the conversation</h2>{v['next']}</div><address><div><h2>Explore your next step</h2>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</div><a href="https://calendly.com/johnpaine/alignment-call">Schedule an Alignment Call →</a></address></main>''')
+    s+=page(2,f'<figure><b>{focus} &nbsp; / &nbsp; Leadership practice</b><h3>Three shifts to try</h3>Compare your overall focus with what you chose under pressure. What changed? Try one practice below this week.</figure><main>'+''.join(card('0'+str(i),*x) for i,x in enumerate(practice[center],1))+f'''<b>One step I’ll take this week</b><hr><hr><div style="margin-top:16pt"><h2>After the conversation</h2>{v['next']}</div><address><div><h2>Explore your next step</h2>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</div><a href="https://calendly.com/johnpaine/alignment-call">Schedule an Alignment Call →</a></address></main>''')
     return s
 
 # Print to a temporary directory and validate the whole set before replacing guides.

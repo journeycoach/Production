@@ -15,6 +15,7 @@ const json = (res, code, value) => { res.writeHead(code, {'Content-Type':'applic
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.pdf':'application/pdf', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
 // Fixed fictional rankings let reviewers compare different patterns with identical totals.
 const samples = [
+  ['Heart + Action + Head · Head under pressure','fffaaahhh','hhhhffaaa'],
   ['Head · Both observations', 'hhhhhfaaa','fffaaafff'],
   ['Head + Action · Same Most, different Middle', 'hhhhhfaaa','fffffahhh'],
   ['Heart · Least natural', 'ffhffafha','hhahhhhah'],
@@ -82,15 +83,17 @@ const server = http.createServer(async (req,res) => {
         return {name:'Example '+(i+1),email:'example'+i+'@example.invalid',completed_at:new Date(Date.now()-i*3600000),
           result,result_center:result.center,responses,source:'Local preview',attribution:{},email_status:'Simulated'};
       });
-      const original=rows[9], scores=original.result.mostScores;
+      const original=rows[10], scores=original.result.mostScores;
       const legacy={version:'hc-2',scores,leastScores:original.result.leastScores,center:describeProfile(scores).center};
       rows.push({...original,result:legacy,result_center:legacy.center,completed_at:'2026-01-01'});
+      const funnel=[[7,6,4,3],[30,16,12,9],[90,18,13,10],[365,18,13,10]].map(
+        ([days,starts,completions,downloads])=>({version:VERSION,days,starts,completions,downloads}));
       const admin=`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Local assessment reporting</title><style>${await read('css/admin.css')}</style>
         ${html.match(/<style>[^]*?<\/style>/)[0]}
         <main style="max-width:1380px;margin:auto;padding:16px"><p>Local preview · Fictional attempts only · <a href="/review">View results</a></p>
         ${html.slice(start,html.indexOf('</section>',start)+10)}</main>
-        <script>const adminFetch=async()=>({ok:true,json:async()=>({rows:${JSON.stringify(rows)}})});
+        <script>const adminFetch=async()=>({ok:true,json:async()=>({rows:${JSON.stringify(rows)},funnel:${JSON.stringify(funnel)}})});
         ${await read('js/leader-assessments.js')}
         window.loadLeaderAssessments();</script>`;
       res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
@@ -104,7 +107,7 @@ const server = http.createServer(async (req,res) => {
     if (url.pathname==='/api/contact' && req.method==='POST') {
       let raw=''; for await(const chunk of req) {raw+=chunk;if(raw.length>50000)return json(res,413,{error:'Too large'});}
       const body=JSON.parse(raw);
-      if(body.action==='track_click') return json(res,200,{ok:true});
+      if(['track_click','hc_metrics'].includes(body.action)) return json(res,200,{ok:true});
       if(body.assessment_version!==VERSION || body.config_sig!==configSignature())return json(res,409,{error:'Refresh',code:'config_mismatch'});
       const result=scoreAssessment(body.answers);
       if(!result)return json(res,400,{error:'Complete all questions'});

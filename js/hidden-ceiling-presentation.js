@@ -1,4 +1,4 @@
-import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=13';
+import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=14';
 
 export const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -70,18 +70,25 @@ const pressurePrompts = {
 function observations({ points, scores, leastScores, pressureScores }) {
   const items = [];
   const keys = Object.keys(names);
+  const leader = values => keys.filter(k => values[k] === Math.max(...Object.values(values)));
   const pressure = keys.find(k => pressureScores?.[k] === 3);
   if (pressure) {
     const earlier = scores[pressure] - 3;
+    const top = points ? leader(points) : [];
+    const contrast = top.length === 1 && top[0] !== pressure;
+    const comparison = contrast ? {
+      title: names[top[0]] + ' overall, ' + names[pressure] + ' under pressure',
+      text: `${names[top[0]]} earned the most points across all nine situations. You chose ${names[pressure]} as most natural in ${earlier || 'none'} of the first six situations and in all three pressure scenarios.`,
+      prompt: `Think of a recent high-pressure decision. What did your ${names[pressure]} Center help you notice? What might your ${names[top[0]]} Center have added?`
+    } : null;
     items.push({
       kind: 'pressure', title: 'What you noticed under pressure',
       text: 'You chose ' + names[pressure] + ' as most natural in all three pressure scenarios ' +
         (earlier ? 'and in ' + earlier + ' of the first six situations.' : 'and in none of the first six situations.') +
         ' Think about whether this pattern also shows up in your work.',
-      prompt: pressurePrompts[pressure]
+      prompt: pressurePrompts[pressure], contrast, ...comparison
     });
   }
-  const leader = values => keys.filter(k => values[k] === Math.max(...Object.values(values)));
   if (points) {
     const first = leader(scores), overall = leader(points);
     if (first.length === 1 && overall.length === 1 && first[0] !== overall[0]) {
@@ -124,9 +131,21 @@ function focusDetail(focus, scores) {
 
 export function resultView(result) {
   const focus = describeProfile(result.scores, result.version);
-  const [title, attention, overlooked, ceiling, question] = profiles[focus.center];
-  const guide = getGuide(focus.center);
-  const detail = focus.weighted ? focus.detail : focusDetail(focus, result.scores);
+  const [profileTitle, attention, overlooked, ceiling, question] = profiles[focus.center];
+  // Keep the outcome key stable. Stable sorting preserves Head, Heart, Action for ties.
+  const order = Object.keys(names).sort((a,b)=>result.scores[b]-result.scores[a]);
+  const selected = order.filter(k=>focus.center === 'inconclusive' || focus.center.split('_').includes(k));
+  const label = selected.map(k=>names[k]).join(' + ');
+  const title = label + ' · ' + profileTitle.split(' · ')[1];
+  const guide = getGuide(focus.center, order);
+  if (focus.weighted) {
+    focus.shares = order.map(k=>names[k]+' '+Math.round(result.scores[k]*100/focus.total)+'%').join(' · ');
+    focus.counts = order.map(k=>names[k]+' '+result.scores[k]).join(' · ');
+  }
+  let detail = focus.weighted ? focus.detail : focusDetail(focus, result.scores);
+  if (focus.weighted && selected.length === 3 && result.scores[order[0]] > result.scores[order[2]]) {
+    detail = `${names[order[0]]} scored highest, followed by ${names[order[1]]} and ${names[order[2]]}. Just two points separate all three. Notice how your focus shifts with the situation.`;
+  }
   const mostCounts = result.mostScores || result.scores;
   const scoring = focus.weighted
     ? 'Most natural earns 2 points, Middle earns 1 and Least natural earns 0. Nine situations add up to 27 points, with up to 18 for any one center.'
@@ -142,13 +161,13 @@ export function resultView(result) {
       rule = 'A lead of 3 or more points gives a single-center result. With scores of 11, 9 and 7, the even gaps suggest a slight preference for the leading center.';
     }
   }
-  const points = focus.weighted ? Object.keys(names).map(k => result.scores[k]) : null;
+  const points = focus.weighted ? order.map(k => result.scores[k]) : null;
   return {
     focus: { ...focus, title, detail: result.leastScores
       ? detail.replace('of your choices', 'of your Most selections') : detail },
-    scoring, points, rule, sharesNote: focus.weighted ? sharesNote : '',
+    order, selected, label, scoring, points, rule, sharesNote: focus.weighted ? sharesNote : '',
     observations: observations({ ...result, points: focus.weighted && result.scores, scores: mostCounts }),
-    ranks: result.leastScores && Object.keys(names).map(k => {
+    ranks: result.leastScores && order.map(k => {
       const most = mostCounts[k], least = result.leastScores[k];
       return [names[k], most, 9 - most - least, least];
     }),
@@ -207,6 +226,9 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
   const [prompt,question] = v.sections[3];
   const guide = v.guides[0];
   const [observation] = v.observations;
+  const insight = observation ? `<h2 style="${heading}">${e(observation.title)}</h2>
+      <p style="margin:0 0 8px">${e(observation.text)}</p>
+      <p style="margin:0 0 18px;font:italic 18px/1.4 ${serif};color:#143c35">${e(observation.prompt)}</p>` : '';
   const icons = ['focus','overlook','ceiling'];
   const table = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -228,6 +250,7 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
     </td></tr>
     <tr><td style="padding:24px 6%;${body}">
       ${v.focus.weighted ? `<p style="margin:0 0 16px;font-weight:bold;color:#143c35">${e(v.focus.shares)}</p>` : ''}
+      ${observation?.contrast ? `<table ${table} style="margin:0 0 20px"><tr><td bgcolor="#eef5f0" style="padding:18px 18px 2px;border-left:4px solid #347365">${insight}</td></tr></table>` : ''}
       ${rankings}
       ${v.sections.slice(0,3).map(([title,copy],i)=>`
         <table ${table} style="margin-top:14px"><tr><td bgcolor="#ffffff" style="padding:16px;border:1px solid #e8dfd3;border-radius:10px;${body}">
@@ -238,9 +261,7 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
           <p style="margin:8px 0 0">${e(copy)}</p>
         </td></tr></table>`).join('')}
       <p style="margin:12px 0 20px;color:#54675f;font-size:14px">${e(v.limitation)}</p>
-      ${observation ? `<h2 style="${heading}">${e(observation.title)}</h2>
-      <p style="margin:0 0 8px">${e(observation.text)}</p>
-      <p style="margin:0 0 18px;font:italic 18px/1.4 ${serif};color:#143c35">${e(observation.prompt)}</p>` : ''}
+      ${!observation?.contrast ? insight : ''}
       <table ${table}><tr><td bgcolor="#f6efe1" style="padding:18px;border-left:4px solid #be9555">
         <h2 style="margin:0 0 10px;${label};color:#845f2c">${e(prompt)}</h2>
         <p style="margin:0;font:italic 22px/1.35 ${serif};color:#143c35">${e(question)}</p>

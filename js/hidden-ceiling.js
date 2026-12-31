@@ -1,6 +1,6 @@
-import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=7';
-import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=13';
-import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14';
+import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=8';
+import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=14';
+import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=15';
 (function () {
     const ASSESSMENT_STEPS = [{ id: 'intro', type: 'intro', ...ASSESSMENT_FORM.intro }, ...ASSESSMENT_FORM.questions];
 
@@ -16,10 +16,32 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14'
     // --- localStorage progress save/restore ---
     const HC_STORAGE_KEY = 'hc_progress_v3';
 
+    // A fresh ID per attempt, independent of identity and site visitor tracking.
+    let analyticsAttempt = null;
+    function trackedAttempt() {
+        try {
+            return window.yjcAnalyticsAllowed?.() && localStorage.getItem('yjc_analytics_consent') === 'granted'
+                ? analyticsAttempt : null;
+        } catch { return null; }
+    }
+    function recordStart() {
+        try {
+            if (!window.yjcAnalyticsAllowed?.()) return;
+            analyticsAttempt ||= window.crypto.randomUUID();
+            if (!trackedAttempt()) { analyticsAttempt = null; return; }
+            fetch('/api/contact', {
+                method:'POST', keepalive:true, headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({action:'hc_metrics', event:'start', assessment_version:VERSION,
+                    analyticsConsent:true, analyticsAttempt})
+            }).catch(()=>{});
+        } catch { analyticsAttempt = null; }
+    }
+
     function saveProgress() {
         try {
             localStorage.setItem(HC_STORAGE_KEY, JSON.stringify({
                 stepIndex: state.stepIndex,
+                analyticsAttempt: trackedAttempt(),
                 firstName: state.firstName,
                 lastName:  state.lastName,
                 email:     state.email,
@@ -128,7 +150,6 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14'
                     <p>For each of the nine situations, choose what feels most and least natural, even when another response seems more desirable.</p>
                     <p><b>Most natural</b> — the response that feels most like you.</p>
                     <p><b class="red">Least natural</b> — the response that feels least like you.</p>
-                    Most natural earns 2 points, the remaining response earns 1 and Least natural earns 0. All nine rankings shape your leadership focus. There are no right or wrong answers.
                 </div>
                 <div class="hc-field-grid">
                     <div class="hc-field">
@@ -247,6 +268,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14'
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     action: 'hidden_ceiling',
+                    ...(trackedAttempt() ? {analyticsConsent:true, analyticsAttempt} : {}),
                     assessment_version: VERSION,
                     name: `${state.firstName} ${state.lastName}`.trim(),
                     email: state.email,
@@ -277,6 +299,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14'
                 sessionStorage.setItem('hc_result_email', state.email);
                 sessionStorage.setItem('hc_click_token', data.clickToken || '');
                 sessionStorage.setItem('hc_result_name', state.firstName);
+                sessionStorage.setItem('hc_metrics_attempt', trackedAttempt() || '');
                 sessionStorage.setItem('hc_result_token', data.resultToken || '');
                 if (data.calendly_url) sessionStorage.setItem('hc_calendly_url', data.calendly_url);
                 else sessionStorage.removeItem('hc_calendly_url');
@@ -324,6 +347,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14'
     nextBtn.addEventListener('click', async () => {
         if (!validateCurrentStep()) return;
         if (state.stepIndex < ASSESSMENT_STEPS.length - 1) {
+            if (state.stepIndex === 0) recordStart();
             state.stepIndex += 1;
             saveProgress();
             render();
@@ -355,6 +379,10 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14'
                     </div>`;
                 nextBtn.hidden = true;
                 document.getElementById('hc-restore-yes').addEventListener('click', () => {
+                    if (saved.analyticsAttempt && window.yjcAnalyticsAllowed?.()) {
+                        analyticsAttempt = saved.analyticsAttempt;
+                        recordStart();
+                    }
                     Object.assign(state, {
                         stepIndex: saved.stepIndex,
                         firstName: saved.firstName || '',

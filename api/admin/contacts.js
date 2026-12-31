@@ -203,7 +203,18 @@ export default async function handler(req, res) {
       WHERE ${cursor}::uuid IS NULL OR (completed_at,id) <
         (SELECT completed_at,id FROM leader_assessments WHERE id=${cursor}::uuid)
       ORDER BY completed_at DESC,id DESC LIMIT 100`;
-    return res.status(200).json({rows,next:rows.length===100 ? rows[99].id : null});
+    let funnel;
+    if (!cursor) {
+      try {
+        funnel = await sql`
+          SELECT version, days, COUNT(*)::int AS starts,
+            COUNT(completed_at)::int AS completions, COUNT(pdf_clicked_at)::int AS downloads
+          FROM leader_funnel CROSS JOIN (VALUES (7),(30),(90),(365)) AS windows(days)
+          WHERE started_at >= NOW() - days * INTERVAL '1 day'
+          GROUP BY version, days`;
+      } catch { funnel = null; }
+    }
+    return res.status(200).json({rows,funnel,next:rows.length===100 ? rows[99].id : null});
   }
 
   // Analytics sub-resource

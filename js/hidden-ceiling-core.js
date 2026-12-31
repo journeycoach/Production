@@ -149,6 +149,12 @@ const guideFiles = {
   head_heart: 'blended_head_heart_leader', head_action: 'blended_head_action_leader', heart_action: 'blended_heart_action_leader',
   inconclusive: 'head_heart_action'
 };
-export function getGuide(center) {
-  return guideFiles[center] ? { url: `/assets/downloads/hidden_ceiling_${guideFiles[center]}.pdf`, label: `${(center === 'inconclusive' ? centers : center.split('_')).map(k => names[k]).join(' + ')} leadership guide` } : null;
+export function getGuide(center, order = centers) {
+  if (!guideFiles[center]) return null;
+  const canonical = center === 'inconclusive' ? centers : center.split('_');
+  const selected = order.filter(k => canonical.includes(k));
+  const key = selected.join('_');
+  const file = key === canonical.join('_') ? guideFiles[center] :
+    selected.length === 2 ? 'blended_' + key + '_leader' : key;
+  return { url: '/assets/downloads/hidden_ceiling_'+file+'.pdf', label: selected.map(k=>names[k]).join(' + ') + ' leadership guide' };
 }

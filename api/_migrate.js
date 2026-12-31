@@ -731,5 +731,12 @@ export async function runMigrations() {
       clicked_at TIMESTAMPTZ, booked_at TIMESTAMPTZ
     )`;
   await sql`CREATE INDEX IF NOT EXISTS leader_assessments_completed ON leader_assessments (completed_at DESC, id DESC)`;
+  // Random attempt IDs only. No participant, answer, result token or visitor identifier.
+  await sql`CREATE TABLE IF NOT EXISTS leader_funnel (
+    attempt UUID PRIMARY KEY, version TEXT NOT NULL,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ, pdf_clicked_at TIMESTAMPTZ
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS leader_funnel_started ON leader_funnel(started_at)`;
   migrated = true;
 }

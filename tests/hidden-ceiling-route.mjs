@@ -7,14 +7,19 @@ import { buildResultEmail } from '../js/hidden-ceiling-presentation.js';
 import { sealResult, openResult } from '../api/_hidden-ceiling-result.js';
 const source=fs.readFileSync(new URL('../api/contact.js',import.meta.url),'utf8')
   .replace(/^import .*;\n/gm,'').replace('export default async function handler','async function handler').replace('export function getResultMetaConfig','function getResultMetaConfig');
+const metrics=[];let failMetrics=false;
 let updates=[],storageFailure=false,writes=[],emails=[],captchaCalls=0, emailFailure=false, captchaValid=true;
 const context=vm.createContext({
-  console:{error(){},log(){}}, crypto, Buffer, URL, URLSearchParams, VERSION, ASSESSMENT_FORM, configSignature, scoreAssessment, buildResultEmail, sealResult, openResult,
+  console:{warn(){},error(){},log(){}}, crypto, Buffer, URL, URLSearchParams, VERSION, ASSESSMENT_FORM, configSignature, scoreAssessment, buildResultEmail, sealResult, openResult,
   process:{env:{ADMIN_JWT_SECRET:'unit-test-key', RESEND_API_KEY:'mock', CALENDLY_URL:'https://example.com/call'}},
   runMigrations:async()=>{},
   sql:async (parts,...values)=>{
     const query=parts.join('?');
     if(query.includes('rate_limit_disabled'))return [{setting_value:'true'}];
+    if(query.includes('leader_funnel')){
+      if(failMetrics)throw Error('metrics offline');
+      metrics.push({query,values});return [];
+    }
     if(query.includes('INSERT INTO leader_assessments')){
       if(storageFailure)throw Error('offline');
       writes.push({query,values});return [];
@@ -43,7 +48,19 @@ captchaValid=false;
 assert.equal((await request('POST',payload)).code,400);
 assert.equal(writes.length,0);assert.equal(emails.length,0);
 captchaValid=true;
-const response=await request('POST',payload);
+const tracking={analyticsConsent:true,analyticsAttempt:crypto.randomUUID()};
+const event={action:'hc_metrics',event:'start',assessment_version:VERSION,...tracking};
+for(const bad of [{event:'complete'},{analyticsConsent:false},{analyticsAttempt:'bad'},{assessment_version:'old'}])
+  assert.equal((await request('POST',{...event,...bad})).code,400);
+assert.equal(metrics.length,0);
+assert.equal((await request('POST',event)).code,200);
+assert.match(metrics.at(-1).query,/ON CONFLICT .* DO NOTHING/);
+const response=await request('POST',{...payload,...tracking});
+assert.match(metrics.at(-1).query,/completed_at IS NULL/);
+assert.equal((await request('POST',{...event,event:'pdf'})).code,200);
+assert.match(metrics.at(-1).query,/completed_at IS NOT NULL AND pdf_clicked_at IS NULL/);
+assert.ok(metrics.every(m=>m.values.every(v=>v===VERSION || v===tracking.analyticsAttempt)));
+const metricCount=metrics.length;
 assert.equal(response.code,200);assert.equal(response.body.emailSent,true);
 assert.equal(response.body.result.center,'heart');
 assert.equal(writes.length,1);assert.equal(emails.length,1);
@@ -77,7 +94,11 @@ assert.equal(tie.body.result.center,'inconclusive');assert.equal(tie.body.emailS
 assert.deepEqual(emails.at(-1).html.match(/\/assets\/downloads\/[^"]+\.pdf/g),['/assets/downloads/hidden_ceiling_head_heart_action.pdf']);
 assert.equal(new Set(writes.map(w=>w.values[0])).size,3);
 assert.ok(updates.some(u=>u.values[1]==='failed'));
+assert.equal(metrics.length,metricCount);
+failMetrics=true;
+assert.equal((await request('POST',{...payload,...tracking})).body.emailSent,true);
+failMetrics=false;
 storageFailure=true;
-assert.equal((await request('POST',payload)).code,503);
-assert.equal(emails.length,3);
+assert.equal((await request('POST',{...payload,...tracking})).code,503);
+assert.equal(emails.length,4);assert.equal(metrics.length,metricCount);
 console.log('PASS: actual contact route with mocked CAPTCHA, database and email: invalid/stale answers rejected, focus-only copy, versioned storage, authenticated result, email failure and tie.');

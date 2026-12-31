@@ -91,3 +91,5 @@ body .navbar { background: #143c35; }
 #results-content .observations article { background:#f1f6f3; border-color:#d5e3dc; }
 #results-content .observations h2 { font-size:22px; margin-bottom:10px; }
 #results-content .observations .invitation { margin-top:12px; font:italic 19px/1.4 Georgia,serif; color:var(--forest); }
+
+#results-content .contrast article { border-left:4px solid #347365; background:#e9f2ed }

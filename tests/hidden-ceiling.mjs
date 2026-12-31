@@ -40,7 +40,10 @@ for(let n=0;n<3**9;n++){
     (result.scores[k]===mid && top-mid<=2 && 2*mid>top+low));
   assert.equal(result.center,close.length===3?'inconclusive':close.join('_'));
   assert.equal(view.focus.total,27);
-  for (const [i,k] of keys.entries()) {
+  const expectedOrder=[...keys].sort((a,b)=>result.scores[b]-result.scores[a]);
+  assert.deepEqual(view.order,expectedOrder);
+  assert.deepEqual(view.points,expectedOrder.map(k=>result.scores[k]));
+  for (const [i,k] of expectedOrder.entries()) {
     const [,most,middle,least] = view.ranks[i];
     assert.equal(most+middle+least,9);
     assert.equal(result.scores[k],2*most+middle);
@@ -63,8 +66,8 @@ for(let n=0;n<3**9;n++){
   assert.equal(view.guides.length,1);
   assert.deepEqual(mail.match(/\/assets\/downloads\/[^"]+\.pdf/g),[view.guides[0].url]);
   if(result.center==='inconclusive'){
-    assert.equal(view.guides[0].label,'Head + Heart + Action leadership guide');
-    assert.equal(view.guides[0].url,'/assets/downloads/hidden_ceiling_head_heart_action.pdf');
+    assert.equal(view.guides[0].label,view.label+' leadership guide');
+    assert.ok(view.guides[0].url.endsWith(expectedOrder.join('_')+'.pdf'));
   }
   for(const g of view.guides) assert.ok(fs.existsSync(new URL('..'+g.url,import.meta.url)));
 }
@@ -105,7 +108,7 @@ for (const most of keys) for (const least of keys.filter(k=>k!==most)) {
   assert.equal(r.scores[least],0);
   assert.equal(r.scores[most],18);
   assert.equal(r.scores[keys.find(k=>k!==most && k!==least)],9);
-  assert.deepEqual(resultView(r).ranks.map(row=>row.slice(1)),keys.map(k=>k===most?[9,0,0]:k===least?[0,0,9]:[0,9,0]));
+  assert.deepEqual(resultView(r).ranks.map(row=>row.slice(1)),resultView(r).order.map(k=>k===most?[9,0,0]:k===least?[0,0,9]:[0,9,0]));
 }
 const secret='test-only-secret';
 const token=sealResult(sample,secret);
@@ -137,3 +140,27 @@ assert.equal(describeProfile({head:12,heart:10,action:5},'hc-4').center,'head');
 const mixed = resultView({scores:{head:3,heart:1,action:5},leastScores:{head:6,heart:1,action:2}});
 assert.match(mixed.observations[0].text,/most natural in 3/);
 console.log('PASS observation thresholds, mixed rankings, email priority and prior result links.');
+
+const guideUrls = new Set();
+for (const first of keys) for (const second of keys.filter(k=>k!==first)) {
+  const third = keys.find(k=>k!==first && k!==second);
+  for (const [a,b,c,length] of [[14,8,5,1],[12,10,5,2],[10,9,8,3]]) {
+    const scores = {[first]:a,[second]:b,[third]:c};
+    const v = resultView({scores});
+    const expected = [first,second,third].slice(0,length).map(k=>k[0].toUpperCase()+k.slice(1)).join(' + ');
+    assert.equal(v.label,expected);
+    assert.equal(v.guides[0].label,expected+' leadership guide');
+    assert.ok(fs.existsSync(new URL('..'+v.guides[0].url,import.meta.url)));
+    guideUrls.add(v.guides[0].url);
+  }
+}
+assert.equal(guideUrls.size,15);
+const comparison = {scores:{head:8,heart:10,action:9},mostScores:{head:3,heart:3,action:3},
+  leastScores:{head:4,heart:2,action:3},pressureScores:{head:3,heart:0,action:0}};
+const preview=resultView(comparison);
+assert.equal(preview.focus.shares,'Heart 37% · Action 33% · Head 30%');
+assert.equal(preview.observations[0].title,'Heart overall, Head under pressure');
+assert.ok(buildResultEmail('Alex',comparison).includes(preview.observations[0].title));
+assert.equal(resultView({...comparison,scores:{action:9,heart:9,head:9}}).observations[0].contrast,false);
+assert.equal(resultView({...comparison,pressureScores:{head:0,heart:3,action:0}}).observations[0].contrast,false);
+console.log('PASS ordered titles, 15 PDF variants and pressure contrast.');
