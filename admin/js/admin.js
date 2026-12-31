@@ -33,7 +33,7 @@ const ADMIN_PAGE_LABELS = {
   'tools.html': 'Tools & Resources',
   'bookmarks.html': 'Bookmarks',
   'contacts.html': 'Contact Submissions',
-  'subscribers.html': 'Subscribers & Campaigns'
+  'subscribers.html': 'Assessments'
 };
 
 // Check auth on page load — also validates token expiration.
@@ -409,7 +409,7 @@ function initGlobalSearch() {
     { title: 'Reporting — Sales Funnel', desc: 'Visual funnel and conversion insight cards', url: 'lead-dashboard.html?tab=funnel' },
     { title: 'Site Console', desc: 'Manage page sections, navigation, and brand', url: 'site.html' },
     { title: 'Contacts', desc: 'View contact form submissions', url: 'contacts.html' },
-    { title: 'Subscribers & Campaigns', desc: 'Manage email subscribers and campaigns', url: 'subscribers.html' },
+    { title: 'Assessments', desc: 'Manage assessment results, subscribers and campaigns', url: 'subscribers.html' },
     { title: 'Drip Campaigns', desc: 'Edit hidden ceiling drip emails', url: 'subscribers.html?tab=drip-campaigns' }
   ];
 

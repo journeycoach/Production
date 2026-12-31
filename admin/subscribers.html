@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Subscribers &amp; Campaigns — Admin</title>
+  <title>Assessments — Admin</title>
   <link rel="stylesheet" href="css/admin.css?v=2" />
   <style>
     .page-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
@@ -21,7 +21,10 @@
       #subscriber-tabs .page-tab { flex:auto; padding:10px; }
       [data-panel="subscribers"] .card-title select { flex:1 1 125px; }
     }
-    #subscriber-tabs { margin-bottom:16px; }
+    #subscriber-tabs .page-tabs { margin-bottom:0; }
+    .inactive-tabs { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 18px; padding-top:14px; border-top:1px solid var(--admin-border); }
+    .inactive-tabs span { font-size:.82rem; color:var(--admin-muted); font-weight:600; }
+    .inactive-tabs .page-tab { font-size:.82rem; padding:8px 14px; }
     .assessment-tools:not([hidden]), #center-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .assessment-tools { margin:0 0 18px; padding:10px; border:1px solid var(--admin-border); border-radius:10px; }
     .assessment-tools span { color:var(--admin-muted); font-size:.82rem; padding:0 8px; }
@@ -215,21 +218,28 @@
       <a href="lead-dashboard.html">Reporting</a>
       <a href="site.html">Site</a>
       <a href="contacts.html">Contacts</a>
-      <a href="subscribers.html" class="active">Subscribers</a>
+      <a href="subscribers.html" class="active">Assessments</a>
     </nav>
 
     <main class="admin-main" style="max-width:1300px;">
       <div class="admin-page-title">
-        <h1>Subscribers &amp; Campaigns</h1>
+        <h1>Assessments</h1>
         <a href="dashboard.html" class="back-link">&#8592; Dashboard</a>
       </div>
 
-      <nav class="page-tabs" id="subscriber-tabs" aria-label="Subscriber lists and assessments">
-        <button type="button" class="page-tab is-active" data-tab="leader-assessments">Leader’s Hidden Ceiling</button>
-        <button type="button" class="page-tab" data-tab="subscribers">All Subscribers</button>
-        <button type="button" class="page-tab" data-tab="leadership-center">Leadership Center Assessment</button>
-        <button type="button" class="page-tab" data-tab="identity-ceiling">Identity Ceiling</button>
-        <button type="button" class="page-tab" data-tab="free-guide">Free Guide</button>
+      <nav id="subscriber-tabs" aria-label="Subscriber lists and assessments">
+        <div class="page-tabs" id="current-tabs">
+          <button type="button" class="page-tab is-active" data-tab="leader-assessments">Leader’s Hidden Ceiling</button>
+          <button type="button" class="page-tab" data-tab="subscribers">All Subscribers</button>
+          <button type="button" class="page-tab" data-tab="free-guide">Free Guide</button>
+        </div>
+        <div class="inactive-tabs">
+          <span>Inactive assessments</span>
+          <div class="page-tabs" id="archived-tabs">
+            <button type="button" class="page-tab" data-tab="leadership-center">Leadership Center Assessment</button>
+            <button type="button" class="page-tab" data-tab="identity-ceiling">Identity Ceiling</button>
+          </div>
+        </div>
       </nav>
 
       <div class="assessment-tools" data-tools="leadership-center" hidden>
@@ -243,6 +253,7 @@
         </div>
       </div>
       <div class="assessment-tools" data-tools="identity-ceiling" hidden>
+        <span>Inactive assessment</span>
         <button type="button" data-tab="identity-ceiling">Subscribers</button>
         <a href="identity-ceiling.html">Edit questions and result profiles →</a>
       </div>
@@ -2902,7 +2913,8 @@
 
     loadSubscribers();
     restoreTab();
-    makeTabsSortable('#subscriber-tabs', 'subscriber_group_order_v2');
+    makeTabsSortable('#current-tabs', 'subscriber_group_order_v2');
+    makeTabsSortable('#archived-tabs', 'inactive_assessment_order');
     makeTabsSortable('#center-tools', 'center_tab_order');
   </script>
 </body>

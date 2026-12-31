@@ -45,7 +45,7 @@
       <a href="lead-dashboard.html">Reporting</a>
       <a href="site.html">Site</a>
       <a href="contacts.html">Contacts</a>
-      <a href="subscribers.html">Subscribers</a>
+      <a href="subscribers.html">Assessments</a>
     </nav>
 
     <main class="admin-main">
@@ -201,7 +201,7 @@
       { key: CARD_KEYS.LEAD_DASHBOARD, href: 'lead-dashboard.html', icon: 'lead_dashboard', title: 'Reporting', desc: 'Lead overview, sales funnel, and site analytics.' },
       { key: CARD_KEYS.SITE_STRUCTURE, href: 'site.html', icon: 'settings', title: 'Site Console', desc: 'Settings, page sections, and navigation in one place.' },
       { key: CARD_KEYS.CONTACTS_EMAIL,         href: 'contacts.html',     icon: 'contacts',    title: 'Contacts & Email',         desc: 'Contact submissions and auto-reply email.' },
-      { key: CARD_KEYS.SUBSCRIBERS_CAMPAIGNS,  href: 'subscribers.html',  icon: 'subscribers', title: 'Subscribers & Campaigns',  desc: 'Subscribers, drip campaigns, assessment emails, and the Free Guide.' }
+      { key: CARD_KEYS.SUBSCRIBERS_CAMPAIGNS,  href: 'subscribers.html',  icon: 'subscribers', title: 'Assessments',  desc: 'Assessment results, subscribers, campaigns, and the Free Guide.' }
     ];
 
     function getSavedOrder() {
@@ -359,13 +359,13 @@
 
         const allItems = [
           {
-            label: 'Subscribers',
+            label: 'All Subscribers',
             value: subscribers.length,
             note: newSubscriberCount
               ? newSubscriberCount + ' new since last review'
               : subscribers.filter(s => s.result_center).length + ' completed assessment',
             alert: newSubscriberCount > 0,
-            href: 'subscribers.html'
+            href: 'subscribers.html?tab=subscribers'
           },
           {
             label: 'Unread Contacts',

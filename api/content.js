@@ -531,10 +531,6 @@ function buildSitemapXml(posts) {
     <lastmod>${staticLastmod}</lastmod>
   </url>
   <url>
-    <loc>https://www.journeycoach.co/Identity-Ceiling.html</loc>
-    <lastmod>${staticLastmod}</lastmod>
-  </url>
-  <url>
     <loc>https://www.journeycoach.co/testimonials.html</loc>
     <lastmod>${staticLastmod}</lastmod>
   </url>

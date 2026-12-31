@@ -19,6 +19,10 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 - Local only. Updated the introduction, labels and seven result subtitles to Head, Heart and Action, including shared email copy and offline review. Scoring unchanged. Assessment, route and review tests passed. Updated all seven two-page guide PDFs from shared results copy with tailored exercises using ../tools/hidden-ceiling-guides.py. Checked renders, embedded URLs and guide paths offline. Even splits now receive only the Head + Heart + Action guide.
 
+## 2026-11-12 · Codex, scenario styling revision
+
+- **Participant page styling** changed participant scenario context from a slate-filled box to a white box with stronger slate-colored text and a subtle slate border. Reduced only the “Leadership Lens, Part #” headings with a responsive `1.9rem–2.6rem` size; the introduction and result titles are unchanged. The approved gold question headers and green/red selected controls are unchanged. Participant CSS is `v=12` and participant JS is `v=25`.
+
 ## 2026-11-12 · Codex, three-page Leadership Lens release
 
 - **Live now:** reorganized the six questions into three participant pages with two questions each. Page 1 contains the important-disagreement pair, Page 2 contains the team-initiative pair, and Page 3 contains the separate pressure questions. Hidden Head/Heart/Gut mappings remain in data only and are not rendered in participant questions or answers.
