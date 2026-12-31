@@ -16,6 +16,18 @@
     #lhc-rows td { vertical-align:top; padding:12px; border-bottom:1px solid var(--admin-border); }
     #lhc-rows tr[hidden] { display:none; }
     #lhc-rows td[colspan] { white-space:normal;overflow-wrap:anywhere;line-height:1.6; }
+    [data-panel="subscribers"] .card-title select { width:auto; max-width:100%; }
+    @media(max-width:600px) {
+      #subscriber-tabs .page-tab { flex:auto; padding:10px; }
+      [data-panel="subscribers"] .card-title select { flex:1 1 125px; }
+    }
+    #subscriber-tabs { margin-bottom:16px; }
+    .assessment-tools:not([hidden]), #center-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .assessment-tools { margin:0 0 18px; padding:10px; border:1px solid var(--admin-border); border-radius:10px; }
+    .assessment-tools span { color:var(--admin-muted); font-size:.82rem; padding:0 8px; }
+    .assessment-tools button, .assessment-tools a { background:transparent; color:var(--admin-text); font:inherit; font-size:.88rem; border:0; border-radius:6px; padding:10px; cursor:pointer; }
+    .assessment-tools button:hover, .assessment-tools a:hover, .assessment-tools .is-active { background:var(--admin-card-bg); color:var(--admin-accent); }
+    .assessment-tools .is-active { box-shadow:inset 0 -2px var(--admin-accent); }
     .page-tab-panel { display: none; }
     .page-tab-panel.is-active { display: block; }
     .center-subtab { background: var(--admin-card-bg); color: var(--admin-muted); border: 1px solid var(--admin-border); border-radius: 999px; padding: 8px 16px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, color 0.2s, background-color 0.2s; }
@@ -212,25 +224,30 @@
         <a href="dashboard.html" class="back-link">&#8592; Dashboard</a>
       </div>
 
-      <div role="tablist" aria-label="Subscribers and assessment tools">
-        <div class="page-tabs" id="current-tools">
-          <button type="button" class="page-tab" data-tab="leader-assessments" role="tab" aria-selected="false">Leader’s Hidden Ceiling</button>
-          <button type="button" class="page-tab"           data-tab="free-guide"        role="tab" aria-selected="false">Free Guide</button>
-        </div>
-        <div class="card" style="margin-bottom:20px;padding:16px">
-          <h2 style="font-size:1rem;margin:0 0 12px">Leadership Center Assessment · Inactive</h2>
-          <div class="page-tabs" id="center-tools" style="margin-bottom:0">
-            <button type="button" class="page-tab is-active" data-tab="subscribers"       role="tab" aria-selected="true" title="Includes all subscriber sources">Leadership Center Assessment</button>
-            <button type="button" class="page-tab"           data-tab="drip-campaigns"    role="tab" aria-selected="false">Drip Campaigns</button>
-            <button type="button" class="page-tab"           data-tab="assessment-emails" role="tab" aria-selected="false">Legacy Emails</button>
-            <button type="button" class="page-tab"           data-tab="assessment-form"   role="tab" aria-selected="false">Leadership Center Archive</button>
-            <button type="button" class="page-tab"           data-tab="results"           role="tab" aria-selected="false">Legacy Results</button>
-          </div>
+      <nav class="page-tabs" id="subscriber-tabs" aria-label="Subscriber lists and assessments">
+        <button type="button" class="page-tab is-active" data-tab="leader-assessments">Leader’s Hidden Ceiling</button>
+        <button type="button" class="page-tab" data-tab="subscribers">All Subscribers</button>
+        <button type="button" class="page-tab" data-tab="leadership-center">Leadership Center Assessment</button>
+        <button type="button" class="page-tab" data-tab="identity-ceiling">Identity Ceiling</button>
+        <button type="button" class="page-tab" data-tab="free-guide">Free Guide</button>
+      </nav>
+
+      <div class="assessment-tools" data-tools="leadership-center" hidden>
+        <span>Inactive assessment</span>
+        <div id="center-tools">
+          <button type="button" data-tab="leadership-center">Subscribers</button>
+          <button type="button" data-tab="drip-campaigns">Drip Campaigns</button>
+          <button type="button" data-tab="assessment-emails">Legacy Emails</button>
+          <button type="button" data-tab="assessment-form">Assessment Archive</button>
+          <button type="button" data-tab="results">Legacy Results</button>
         </div>
       </div>
+      <div class="assessment-tools" data-tools="identity-ceiling" hidden>
+        <button type="button" data-tab="identity-ceiling">Subscribers</button>
+        <a href="identity-ceiling.html">Edit questions and result profiles →</a>
+      </div>
 
-      <!-- ── Subscribers tab ─────────────────────────────────────────── -->
-      <section class="page-tab-panel card" data-panel="leader-assessments">
+      <section class="page-tab-panel card is-active" data-panel="leader-assessments">
         <h2>Leader’s Hidden Ceiling</h2>
         <p>Each attempt is listed separately. Select a name to see ranked answers. Only the results email is sent.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -249,10 +266,10 @@
         <button class="btn btn-secondary" id="lhc-next">Next</button></div>
       </section>
 
-      <div class="page-tab-panel is-active" data-panel="subscribers">
+      <div class="page-tab-panel" data-panel="subscribers">
         <div class="card" style="overflow-x:auto;">
           <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-            <span>Email List · All subscriber sources <span id="sub-count" style="font-size:0.85rem;font-weight:400;color:var(--admin-text-muted);margin-left:8px;">Loading…</span></span>
+            <span><span id="list-title">All Subscribers</span> <span id="sub-count" style="font-size:0.85rem;font-weight:400;color:var(--admin-text-muted);margin-left:8px;">Loading…</span></span>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <input id="subSearch" type="search" placeholder="Search name or email…" oninput="filterSubscribers()" style="background:var(--admin-bg);border:1px solid var(--admin-border);border-radius:6px;color:var(--admin-text);font-size:0.82rem;padding:5px 10px;width:180px;">
               <select id="subSourceFilter" onchange="filterSubscribers()" style="background:var(--admin-bg);border:1px solid var(--admin-border);border-radius:6px;color:var(--admin-text);font-size:0.82rem;padding:5px 8px;">
@@ -283,14 +300,14 @@
                 <option value="subscribed">Subscribed Only</option>
               </select>
               <button id="sendSegmentBtn" class="btn btn-sm" onclick="openSendSegmentModal()" disabled style="white-space:nowrap;">&#9993; Send to Segment</button>
-              <button class="btn btn-ghost btn-sm" onclick="exportCSV()" title="Export to CSV">&#8595; CSV</button>
+              <button class="btn btn-ghost btn-sm" onclick="exportCSV()" title="Export visible subscribers to CSV">&#8595; CSV</button>
             </div>
           </div>
           <table class="nav-links-table" id="subTable" style="min-width:700px;">
             <thead>
               <tr>
                 <th>Name / Email</th>
-                <th>Assessment Result</th>
+                <th>Latest Result</th>
                 <th>Source</th>
                 <th>Signed Up For</th>
                 <th>Campaign Status</th>
@@ -1382,15 +1399,41 @@
     document.querySelectorAll('.dc-subtab').forEach(btn =>
       btn.addEventListener('click', () => setDcSubtab(btn.dataset.dc)));
 
+    const primaryTabs = document.querySelectorAll('#subscriber-tabs [data-tab]');
+    const toolTabs = document.querySelectorAll('.assessment-tools [data-tab]');
+    let activeList = 'subscribers';
+
     function setPageTab(tab) {
-      document.querySelectorAll('.page-tab').forEach(btn => {
-        const active = btn.dataset.tab === tab;
+      const tool = [...toolTabs].find(btn => btn.dataset.tab === tab);
+      const group = tool?.closest('[data-tools]').dataset.tools || tab;
+      if (![...primaryTabs].some(btn => btn.dataset.tab === group)) return setPageTab('subscribers');
+      document.querySelectorAll('[data-tools]').forEach(bar => bar.hidden = bar.dataset.tools !== group);
+      for (const btn of [...primaryTabs, ...toolTabs]) {
+        const active = btn.dataset.tab === (btn.classList.contains('page-tab') ? group : tab);
         btn.classList.toggle('is-active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
+        btn.setAttribute('aria-pressed', String(active));
+      }
+      const listTitles = {
+        'subscribers': 'All Subscribers',
+        'leadership-center': 'Leadership Center Assessment subscribers',
+        'identity-ceiling': 'Identity Ceiling subscribers'
+      };
+      const list = Object.hasOwn(listTitles, tab);
       document.querySelectorAll('.page-tab-panel').forEach(panel => {
-        panel.classList.toggle('is-active', panel.dataset.panel === tab);
+        panel.classList.toggle('is-active', panel.dataset.panel === (list ? 'subscribers' : tab));
       });
+      if (list) {
+        if (activeList !== tab) {
+          for (const id of ['subSearch','subSourceFilter','segCenterFilter','segLeadFilter','segUnsubFilter'])
+            document.getElementById(id).value = '';
+        }
+        activeList = tab;
+        document.getElementById('list-title').textContent = listTitles[tab];
+        document.getElementById('segCenterFilter').hidden = tab === 'identity-ceiling';
+        // The segment send API cannot restrict delivery by assessment source.
+        document.getElementById('sendSegmentBtn').style.display = tab === 'subscribers' ? '' : 'none';
+        filterSubscribers();
+      }
       if (tab === 'leader-assessments') window.loadLeaderAssessments();
       if (tab === 'drip-campaigns'    && !campaignLoaded)      loadCampaign();
       if (tab === 'assessment-emails' && !emailSettingsLoaded)  loadEmailSettings();
@@ -1410,8 +1453,18 @@
       });
     }
 
-    document.querySelectorAll('.page-tab').forEach(btn =>
-      btn.addEventListener('click', () => setPageTab(btn.dataset.tab)));
+    for (const btn of [...primaryTabs, ...toolTabs]) {
+      btn.addEventListener('click', () => {
+        const url = new URL(location.href);
+        url.searchParams.set('tab', btn.dataset.tab);
+        if (url.href !== location.href) history.pushState(null, '', url);
+        setPageTab(btn.dataset.tab);
+      });
+    }
+    function restoreTab() {
+      setPageTab(new URLSearchParams(location.search).get('tab') || 'leader-assessments');
+    }
+    window.addEventListener('popstate', restoreTab);
 
     // ── Result Pages accordions ───────────────────────────────────────────
     function toggleResultAccordion(summaryBtn) {
@@ -1560,10 +1613,6 @@
         status.textContent = '';
       }
     }
-
-    // Deep-link: ?tab=drip-campaigns etc.
-    const urlTab = new URLSearchParams(window.location.search).get('tab');
-    if (urlTab) setPageTab(urlTab);
 
     // ── Assessment Emails: Load Default ──────────────────────────────────────
     function loadCenterDefault(center) {
@@ -2349,7 +2398,7 @@
       rescuer: "The Rescuer's Ceiling"
     };
     const IDENTITY_CEILING_COLORS = { achiever: '#c7a96b', expert: '#7b9eb8', harmony: '#b88775', control: '#8faa82', visionary: '#8b7bb8', rescuer: '#6d8fb5' };
-    const FUNNEL_LABELS = { 'hidden-ceiling': 'Assessment', 'identity-ceiling': 'Identity Assessment', 'homepage': 'Free Guide', 'website': 'Free Guide', 'free-guide': 'Free Guide', 'contact': 'Contact Form' };
+    const FUNNEL_LABELS = { 'hidden-ceiling': 'Leadership Center', 'identity-ceiling': 'Identity Ceiling', 'homepage': 'Free Guide', 'website': 'Free Guide', 'free-guide': 'Free Guide', 'contact': 'Contact Form' };
     const FUNNEL_COLORS = { 'hidden-ceiling': '#c7a96b', 'identity-ceiling': '#8b7bb8', 'homepage': '#7b9eb8', 'website': '#7b9eb8', 'free-guide': '#7b9eb8', 'contact': '#8faa82' };
     const SOURCE_BADGE_MAP = {
       linkedin:  { label: 'LinkedIn',  bg: '#0a66c222', color: '#0a66c2' },
@@ -2362,6 +2411,16 @@
     };
 
     let allRows = [];
+    let visibleRows = [];
+
+    function matchesList(row) {
+      if (activeList === 'subscribers') return true;
+      const identity = activeList === 'identity-ceiling';
+      const source = identity ? 'identity-ceiling' : 'hidden-ceiling';
+      const labels = identity ? IDENTITY_CEILING_LABELS : CENTER_LABELS;
+      return row.source === source || Object.hasOwn(labels, row.result_center)
+        || (Array.isArray(row.source_history) && row.source_history.some(step => step?.source === source));
+    }
 
     // ── Render ───────────────────────────────────────────────────────────────
     function renderSubscribers(rows) {
@@ -2394,7 +2453,7 @@
         const sourceCell = `<div style="display:inline-flex;flex-direction:column;align-items:flex-start;">${sourceBadge}${setSourceBtn}</div>`;
         let resultCell = '<span style="color:var(--admin-text-muted);font-size:0.82rem;">—</span>';
         if (r.result_center) {
-          const isIdentityCeiling = r.source === 'identity-ceiling' || r.source_history?.some?.(h => h?.source === 'identity-ceiling') || Boolean(IDENTITY_CEILING_LABELS[r.result_center]);
+          const isIdentityCeiling = Object.hasOwn(IDENTITY_CEILING_LABELS, r.result_center);
           const label = isIdentityCeiling
             ? (IDENTITY_CEILING_LABELS[r.result_center] || r.result_center)
             : (CENTER_LABELS[r.result_center] || r.result_center);
@@ -2521,7 +2580,7 @@
               ${notesSnippet}
               ${notesBtn}
             </td>
-            <td data-label="Assessment">${resultCell}</td>
+            <td data-label="Latest Result">${resultCell}</td>
             <td data-label="Source">${sourceCell}</td>
             <td data-label="Signed Up For">${funnelHistory}</td>
             <td data-label="Campaign">${campaignCell}</td>
@@ -2587,7 +2646,7 @@
       const leadStat = (document.getElementById('segLeadFilter')?.value || '');
       const unsub    = (document.getElementById('segUnsubFilter')?.value || '');
 
-      let filtered = allRows;
+      let filtered = allRows.filter(matchesList);
       if (q) filtered = filtered.filter(r =>
         (r.email || '').toLowerCase().includes(q) || (r.name || '').toLowerCase().includes(q)
       );
@@ -2602,6 +2661,7 @@
 
       if (unsub === 'subscribed') filtered = filtered.filter(r => !r.is_unsubscribed);
 
+      visibleRows = filtered;
       renderSubscribers(filtered);
       updateSendSegmentBtn(filtered.length);
     }
@@ -2627,6 +2687,7 @@
 
     // ── Send-to-Segment Modal ─────────────────────────────────────────────────
     function openSendSegmentModal() {
+      if (activeList !== 'subscribers') return;
       const { center, leadStat, unsub } = getActiveSegmentFilters();
       const tbody  = document.getElementById('subBody');
       const rows   = tbody ? tbody.querySelectorAll('tr[data-id]') : [];
@@ -2710,11 +2771,11 @@
       const cols = ['id','name','email','attribution_source','result_center','score_heart','score_head','score_action','assessment_version','drip_step','source','created_at','notes'];
       const header = cols.join(',');
       const escape = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
-      const csvRows = allRows.map(r => cols.map(c => escape(r[c])).join(','));
+      const csvRows = visibleRows.map(r => cols.map(c => escape(r[c])).join(','));
       const blob = new Blob([header + '\n' + csvRows.join('\n')], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `subscribers-${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `${activeList}-${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
     }
 
@@ -2840,7 +2901,8 @@
     }
 
     loadSubscribers();
-    makeTabsSortable('#current-tools', 'sub_tab_order');
+    restoreTab();
+    makeTabsSortable('#subscriber-tabs', 'subscriber_group_order_v2');
     makeTabsSortable('#center-tools', 'center_tab_order');
   </script>
 </body>
