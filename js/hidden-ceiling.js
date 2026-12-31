@@ -1,6 +1,6 @@
-import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=3';
-import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=10';
-import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10';
+import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=7';
+import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=13';
+import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=14';
 (function () {
     const ASSESSMENT_STEPS = [{ id: 'intro', type: 'intro', ...ASSESSMENT_FORM.intro }, ...ASSESSMENT_FORM.questions];
 
@@ -124,10 +124,11 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
                 <h2 class="hc-step-title">${escapeAttr(step.title)}</h2>
                 <div class="guide">
                     <strong>How to complete your assessment</strong>
-                    <p>For each of the nine situations, select two responses.</p>
+                    <p>Think about how you actually respond. Your first reaction may be different from the response you’ve learned to show as a leader.</p>
+                    <p>For each of the nine situations, choose what feels most and least natural, even when another response seems more desirable.</p>
                     <p><b>Most natural</b> — the response that feels most like you.</p>
                     <p><b class="red">Least natural</b> — the response that feels least like you.</p>
-                    The remaining response falls in the middle. There are no right or wrong answers.
+                    Most natural earns 2 points, the remaining response earns 1 and Least natural earns 0. All nine rankings shape your leadership focus. There are no right or wrong answers.
                 </div>
                 <div class="hc-field-grid">
                     <div class="hc-field">
@@ -303,12 +304,12 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
         if (!keys.every(k => ['head','heart','action'].includes(k))) return false;
         const answers = Object.fromEntries(ASSESSMENT_FORM.questions.map((q, i) => {
             const most = q.options.findIndex(o => o.center === keys[i % keys.length]);
-            return [q.id, { most, least: (most + 1) % 3 }];
+            return [q.id, { most, least: q.options.findIndex(o => keys.length === 3 ? o.center === keys[(i+1)%3] : !keys.includes(o.center)) }];
         }));
         const view = resultView(scoreAssessment(answers));
         progressLabel.textContent = 'Illustrative result';
         resultCard.innerHTML = `<div class="hc-result-top"><h3>Your leadership focus</h3>
-            <p>${escapeAttr(view.focus.title)}</p><p>${escapeAttr(view.focus.counts)}</p>
+            <p>${escapeAttr(view.focus.title)}</p><p>${escapeAttr(view.focus.shares)}</p>
             <p>${escapeAttr(view.focus.detail)} ${escapeAttr(view.limitation)}</p></div>
             <div class="hc-result-panel">${sectionsHtml(view)}<p><a href="${escapeAttr(view.guides[0].url)}">${escapeAttr(view.guides[0].label)} (PDF)</a></p></div>`;
         form.hidden = true;

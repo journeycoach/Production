@@ -1,5 +1,5 @@
-import { VERSION, names } from './hidden-ceiling-core.js?v=10';
-import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=10';
+import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=13';
+import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=14';
 
 const icons = [
   `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>`,
@@ -34,7 +34,7 @@ async function init() {
     if (!verified.valid) return error();
     if (newVersion) {
       result = verified.result;
-      if (!result || result.version !== VERSION || Object.values(result.scores).reduce((a,b) => a+b,0) !== 9) return error();
+      if (!result || !supportedResultVersion(result.version) || Object.values(result.scores).reduce((a,b) => a+b,0) !== (['hc-4','hc-5'].includes(result.version) ? 27 : 9)) return error();
     } else {
       const scores = { heart: Number(params.get('sh')), head: Number(params.get('sd')), action: Number(params.get('sa')) };
       if (Object.values(scores).some(v => !Number.isInteger(v) || v < 0) || Object.values(scores).reduce((a,b) => a+b, 0) !== 9) return error();
@@ -52,7 +52,8 @@ async function init() {
   const [focus, subtitle] = v.focus.title.split(' · ');
   const [prompt, question] = v.sections[3];
   const guide = v.guides[0];
-  const scores = v.ranks || Object.entries(names).map(([key,label]) => [label,result.scores[key]]);
+  const maximum = v.focus.weighted ? 27 : 9;
+  const scores = Object.entries(names).map(([key,label]) => [label,result.scores[key]]);
   const shareUrl = encodeURIComponent(new URL('/leaders-hidden-ceiling.html', location.origin).toString());
   const shareText = encodeURIComponent('Explore your leadership focus and possible Hidden Ceilings with Your Journey Coach.');
   document.title = 'Your Leadership Focus | Your Journey Coach';
@@ -63,13 +64,21 @@ async function init() {
     ${emailSent ? '<p class="email-confirm">Your results have been emailed. Check your inbox.</p>' : ownResult ? '<p class="email-confirm">An automatic email was not confirmed. Your result and guide links are available on this page.</p>' : ''}
     ${!newVersion ? '<p class="detail">These counts come from the earlier nine questions. The reflections below use the revised wording.</p>' : ''}
     </div>
- <section class="scores"><p class="kicker">${v.ranks ? 'Most natural responses' : 'Focus responses'}</p>
- ${scores.map(([key,n],i)=>`<div class="score">${icons[i+4]}<strong>${esc(key)}</strong><span><i style="width:${n*100/9}%"></i></span><b>${n} <small>/ 9</small></b></div>`).join('')}
- ${v.ranks ? `<details><summary>How you ranked all responses</summary><table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th></tr></thead><tbody>${v.ranks.map(([k,...nums])=>`<tr><th>${k}</th>${nums.map(n=>'<td>'+n+'</td>').join('')}</tr>`).join('')}</tbody></table>
- <p>Your focus reflects your Most selections. The remaining response in each situation falls in the middle. Least means less natural among these options. Think of a recent decision. What might you have seen if you had started with a perspective you ranked last?</p></details>` : ''}</section></div></div>
+ <section class="scores"><p class="kicker">${v.focus.weighted ? 'Share of 27 points' : v.ranks ? 'Most natural responses' : 'Focus responses'}</p>
+ ${scores.map(([key,n],i)=>`<div class="score">${icons[i+4]}<strong>${esc(key)}</strong><span><i style="width:${n*100/maximum}%"></i></span><b>${v.focus.weighted ? Math.round(n*100/maximum)+'%' : n+' <small>/ 9</small>'}</b></div>`).join('')}
+ ${v.ranks ? `<details><summary>${v.points ? 'How your result was calculated' : 'How you ranked all responses'}</summary><table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th>${v.points ? '<th>Points</th>' : ''}</tr></thead><tbody>${v.ranks.map(([k,...nums],i)=>`<tr><th>${k}</th>${nums.map(n=>'<td>'+n+'</td>').join('')}${v.points ? '<td><strong>'+v.points[i]+'</strong></td>' : ''}</tr>`).join('')}</tbody></table>
+ <p>${esc(v.scoring)} ${esc(v.sharesNote)}</p>
+ ${v.rule ? `<p><strong>Why this result?</strong> ${esc(v.rule)}</p>` : ''}</details>` : ''}</section></div></div>
  <div class="insights"><p class="kicker assessment-label">${newVersion ? 'The Leader’s Hidden Ceiling Assessment' : 'Leadership Center Assessment'}</p>
  <div class="cards">${v.sections.slice(0,3).map(([h,t],i)=>`<article>${icons[i]}<h2>${esc(h)}</h2><p>${esc(t)}</p></article>`).join('')}</div>
  <p class="note">${esc(v.limitation)}</p>
+ ${v.observations.length ? `<div class="observations">
+   ${v.observations.map(item => `<article>
+     <h2>${esc(item.title)}</h2>
+     <p>${esc(item.text)}</p>
+     <p class="invitation">${esc(item.prompt)}</p>
+   </article>`).join('')}
+ </div>` : ''}
  <section class="reflection"><div class="row">${icons[3]}<p class="kicker">${esc(prompt)}</p></div><h2>${esc(question)}</h2><p>${esc(v.next)}</p></section>
  <div class="next"><article class="guide"><img src="/assets/images/hidden-ceiling-guide.webp" alt=""><div><h2>${esc(guide.label)}</h2><p>Three practical shifts to try in your next leadership conversation.</p><a class="button pdf" href="${esc(guide.url)}" download>Download guide (PDF) ↓</a></div></article>
  <article class="gold"><h2>Explore your next step</h2><p>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p><a class="button" href="${esc(calendly)}" id="results-calendly-btn" target="_blank" rel="noopener noreferrer">Schedule an Alignment Call →</a></article></div>

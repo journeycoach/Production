@@ -7,7 +7,7 @@ from pypdf import PdfReader
 root = Path(__file__).resolve().parents[1]
 views = json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {resultView} from './js/hidden-ceiling-presentation.js';
-console.log(JSON.stringify([[5,3,1],[1,5,3],[3,1,5],[4,4,1],[4,1,4],[1,4,4],[3,3,3]].map(
+console.log(JSON.stringify([[14,8,5],[5,14,8],[8,5,14],[12,10,5],[12,5,10],[5,12,10],[10,9,8]].map(
  ([head,heart,action])=>resultView({scores:{head,heart,action}}))));
 """],cwd=root))
 practice = {
@@ -67,12 +67,18 @@ def guide(v):
                       if center == 'inconclusive' or k in center.split('_'))
     size = 32 if len(focus)>16 else 46 if '+' in focus else 65
     style = css + f"""
+    section:first-of-type article {{padding:10pt 13pt;margin-bottom:8pt}}
+    section:first-of-type figure {{padding:15pt 42pt;margin-bottom:12pt}}
+    section:first-of-type blockquote {{margin-top:10pt;padding:12pt 14pt}}
+    section:first-of-type blockquote em {{font-size:15pt}}
+    .method {{margin-top:12pt;padding:11pt 14pt;background:#eaf1ed;border-radius:8pt;color:#21483f;font:9.6pt/1.38 Inter}}
+    .method b {{color:#215043;margin-bottom:4pt}}
     figure aside {{ position:absolute; right:40pt; top:0; height:100%; width:auto; display:flex; align-items:center; gap:4pt }}
     figure aside svg {{ position:static; width:{size}pt; height:{size}pt; stroke-width:1.45 }}
     h1 {{font-size:{29 if len(focus)>16 else 37}pt}}
     """
     s=f'<meta charset="utf-8"><base href="{root.as_uri()}/"><title>{focus} | The Leader’s Hidden Ceiling</title><link rel="stylesheet" href="css/fonts.css"><style>{style}</style>'
-    s+=page(1,f'<figure><b>Your leadership focus</b><h1>{focus}</h1><em>{subtitle}</em><aside>{symbols}</aside></figure><main>'+''.join(card(icons[i],*x) for i,x in enumerate(v['sections'][:3]))+f"<p>{v['limitation']}</p><blockquote><b>{icons[3]}{v['sections'][3][0]}</b><em>{v['sections'][3][1]}</em></blockquote></main>")
+    s+=page(1,f'<figure><b>Your leadership focus</b><h1>{focus}</h1><em>{subtitle}</em><aside>{symbols}</aside></figure><main>'+''.join(card(icons[i],*x) for i,x in enumerate(v['sections'][:3]))+f"<p>{v['limitation']}</p><blockquote><b>{icons[3]}{v['sections'][3][0]}</b><em>{v['sections'][3][1]}</em></blockquote><div class='method'><b>How the current assessment is scored</b>{v['scoring']} {v['rule']}<br>{v['sharesNote']}</div></main>")
     s+=page(2,f'<figure><b>{focus} &nbsp; / &nbsp; Leadership practice</b><h3>Three shifts to try</h3>Choose one to try this week. Start with a real decision or conversation.</figure><main>'+''.join(card('0'+str(i),*x) for i,x in enumerate(practice[center],1))+f'''<b>One step I’ll take this week</b><hr><hr><div style="margin-top:16pt"><h2>After the conversation</h2>{v['next']}</div><address><div><h2>Explore your next step</h2>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</div><a href="https://calendly.com/johnpaine/alignment-call">Schedule an Alignment Call →</a></address></main>''')
     return s
 
@@ -107,8 +113,8 @@ const { pathToFileURL } = require('node:url');
     for i,v in enumerate(views):
         pages = PdfReader(tmp/f'{i}.pdf').pages
         assert len(pages)==2 and pages[1].get('/Annots')
-        text = ''.join(''.join(p.extract_text() for p in pages).split())
-        for copy in [*v['focus']['title'].split(' · '),v['next'],v['limitation'],
+        text = ''.join(''.join(p.extract_text().replace('ʼ','’') for p in pages).split())
+        for copy in [*v['focus']['title'].split(' · '),v['next'],v['limitation'],v['scoring'],v['rule'],v['sharesNote'],
                      *[body for _,body in v['sections']+practice[v['focus']['center']]]]:
             assert ''.join(copy.split()) in text, copy
     for i,v in enumerate(views):

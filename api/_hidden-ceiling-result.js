@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { VERSION } from '../js/hidden-ceiling-core.js';
+import { supportedResultVersion } from '../js/hidden-ceiling-core.js';
 
 // Opaque authenticated result link; do not expose individual pressure responses in URL parameters.
 // The existing result signing secret is required, with a separate derived key for this format.
@@ -18,6 +18,6 @@ export function openResult(token, secret) {
     const decipher = crypto.createDecipheriv('aes-256-gcm', keyFor(secret), bytes.subarray(0, 12));
     decipher.setAuthTag(bytes.subarray(12, 28));
     const result = JSON.parse(Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString('utf8'));
-    return result.version === VERSION ? result : null;
+    return supportedResultVersion(result.version) ? result : null;
   } catch { return null; }
 }

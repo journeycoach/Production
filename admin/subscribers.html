@@ -294,13 +294,23 @@
         <p>Each attempt is listed separately. Select a name to see ranked answers. Only the results email is sent.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <input class="form-control" style="flex:1;min-width:180px" type="search" id="lhc-search" aria-label="Search name, email or source" placeholder="Name, email or source">
+          <select class="form-control" style="width:auto" id="lhc-version" aria-label="Scoring version">
+            <option value="hc-5">Current · hc-5 · Weighted with separation</option>
+            <option value="">All versions</option>
+            <option value="hc-4">hc-4 · Weighted pilot</option>
+            <option value="hc-3">hc-3 · Most only</option>
+            <option value="hc-2">hc-2 · Most only</option>
+          </select>
+          <select class="form-control" style="width:auto" id="lhc-pattern" aria-label="Answer positions"><option value="">All response patterns</option><option value="same">Same positions throughout</option><option value="varied">Varied positions</option></select>
           <select class="form-control" style="width:auto" id="lhc-outcome" aria-label="Outcome"><option value="">All outcomes</option></select>
           <button class="btn btn-secondary" id="lhc-refresh">Refresh</button>
           <button class="btn btn-primary" id="lhc-export" disabled>Export filtered CSV</button>
         </div>
         <h3 id="lhc-summary"></h3>
         <div id="lhc-distribution" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"></div>
-        <p>Most scores appear in Head / Heart / Action order. Call activity reflects tracked links only.</p>
+        <details style="margin:18px 0"><summary style="cursor:pointer">Question analysis by version</summary><div id="lhc-analysis" style="overflow:auto"></div></details>
+        <p>Same positions means the same Most and Least slots were selected in all nine situations. This flag has no effect on scoring.</p>
+        <p>Scores appear in Head / Heart / Action order. Points use 2 for Most, 1 for Middle and 0 for Least. Earlier results show Most counts. Call activity reflects tracked links only.</p>
         <div style="overflow:auto"><table style="width:100%;text-align:left"><thead><tr><th>Participant</th><th>Completed</th><th>Outcome</th><th>Email status</th><th>Call clicked</th><th>Booked</th><th>Source</th></tr></thead>
           <tbody id="lhc-rows"></tbody></table></div>
         <div style="margin-top:16px"><button class="btn btn-secondary" id="lhc-prev">Previous</button>
@@ -1128,7 +1138,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="js/admin.js?v=subscriber-nav-1"></script>
-  <script src="js/leader-assessments.js"></script>
+  <script src="js/leader-assessments.js?v=5"></script>
   <script>
     requireAdminAuth();
 

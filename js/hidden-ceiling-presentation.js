@@ -1,4 +1,4 @@
-import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=10';
+import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=13';
 
 export const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -6,65 +6,151 @@ export const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/<
 const profiles = {
   head: [
     'Head · Understanding and Anticipation',
-    'Your choices suggest that you often notice gaps in an explanation, question assumptions and imagine what might happen next. That can help a team see possibilities as well as risks.',
-    'As you think ahead, you might miss a change in the mood of the room or your own instinct that it is time to take a stand.',
-    'One possibility to explore is whether the search for a fuller picture sometimes leaves others waiting for a decision. Your answers alone cannot tell us whether that happens.',
-    'Think of a recent decision. What did you learn by waiting, and what did others need from you in the meantime?'
+    'You often look for gaps in an explanation, question assumptions and anticipate what might happen next. This can help a team see possibilities as well as risks.',
+    'While making sense of a complex situation, you may miss a shift in the room or your own sense that it’s time to take a stand.',
+    'The search for a fuller picture can keep a decision open long after the team needs direction. Sometimes what’s missing is a conversation no amount of analysis can replace.',
+    'What do you already understand well enough to act on, and what might you be overlooking while you continue to think it through?'
   ],
   heart: [
     'Heart · Connection and Significance',
-    'Your choices suggest that you often notice your own emotional response, how others relate to one another and what an exchange means to you. That sensitivity can help you pick up on an unspoken concern.',
-    'When a response feels personal, it can be easy to overlook other explanations for what happened.',
-    'Imagine interpreting silence as disapproval and then softening a recommendation the team needed to hear. If that happens repeatedly, what might it cost you and the team?',
-    'Think of a moment when you felt overlooked. What did you assume it meant, and how did that shape what you said next?'
+    'You often notice the meaning people attach to an exchange, including what it means to you. That sensitivity can help you build trust and recognize unspoken concerns.',
+    'When a decision feels personal, you may overlook other explanations for someone’s response.',
+    'Concern about how others will receive or value your contribution may influence what you say, what you soften or what you leave unsaid.',
+    'What might you say or decide differently if you were less concerned about how your contribution would be received?'
   ],
   action: [
     'Action · Instinct and Agency',
-    'Your choices suggest that you often register a gut response, a burst of energy or a shift in who has a say. That awareness can help you recognize when to step in or hold a boundary.',
-    'When you feel a strong pull to act or resist, you might miss what someone else is trying to protect or what remains unclear.',
-    'One possibility to explore is whether you sometimes push back so quickly that others stop bringing you ideas that challenge your direction.',
-    'Think of a recent disagreement. What did your first instinct pick up, and what became clearer after you heard the other person out?'
+    'You often sense when to step in, hold your ground or give a situation space. That instinct can help you recognize when a boundary matters.',
+    'A strong instinct to act or resist can draw attention away from what someone else is trying to protect or what remains unclear.',
+    'If your first instinct becomes difficult to reconsider, you may move ahead or resist a change before hearing what others see.',
+    'When has your first instinct served you well, and when might a pause have revealed something equally important?'
   ],
   head_heart: [
     'Head + Heart · Understanding People and Possibilities',
-    'Your choices draw attention to both the reasoning behind a decision and how it will affect people.',
-    'While gathering information and hearing concerns, you may miss the point when the team has enough to take a first step.',
-    'If decisions repeatedly stay open while you seek more input, people may be waiting for direction. A recent example can help you see whether this fits.',
-    'When did another round of input improve a recent decision, and when would a small experiment have taught you more?'
+    'You often consider both the complexity of a decision and its impact on people. This can help a team make thoughtful, inclusive decisions.',
+    'As you consider implications and listen to concerns, you may miss the point when people need a clear direction.',
+    'If you feel responsible for addressing every concern before setting a direction, people may appreciate being heard while still wondering what you’ve decided.',
+    'Where might the people you lead benefit from greater clarity, even while some questions and concerns remain unresolved?'
   ],
   head_action: [
     'Head + Action · Turning Insight into Direction',
-    'Your choices suggest that you notice both what the facts imply and where your instincts point you.',
-    'A sound plan with a clear owner can make it easy to miss reservations that people have yet to voice.',
-    'If you regularly move from analysis to assignments before hearing concerns, you may find that agreement in the meeting gives way to resistance afterward.',
-    'Whose perspective might have changed a recent plan if you had heard it before assigning the work?'
+    'You often notice what the facts imply and where your instincts point you. That combination can help a team move through complexity.',
+    'The clarity of your own thinking can make it easy to miss how much of the decision others are still processing.',
+    'A plan can make sense to everyone in the meeting while the people responsible for carrying it out remain privately unconvinced.',
+    'Where might you be interpreting agreement as commitment?'
   ],
   heart_action: [
     'Heart + Action · Mobilizing and Supporting People',
-    'Your choices suggest that you notice emotional shifts and feel a pull to respond to them.',
-    'When the team needs help quickly, you may give less attention to what keeps producing the problem.',
-    'If solving the immediate problem for someone becomes a habit, the same issue may keep coming back to you.',
-    'Think of a problem someone has brought you twice. What could you ask that would help them understand and address the cause?'
+    'You often recognize what people are experiencing and feel a pull to respond. That energy can help you build loyalty, advocate for others and mobilize a team.',
+    'An immediate need can draw your attention away from what keeps producing the problem.',
+    'If you step in before understanding the situation, you may find yourself resolving the same concern again and again.',
+    'What might become clearer if you paused to understand the pattern before responding to the immediate need?'
   ],
   inconclusive: [
     'Head + Heart + Action · Exploring All Three Perspectives',
-    'You chose responses about reasoning, emotional experience and instinct equally often. Your focus may depend on the situation.',
-    'An even split leaves open what slips out of view in any one moment. Consider what you noticed first the last time you felt under pressure.',
-    'A Hidden Ceiling may emerge when the same behavior repeatedly limits your impact. Look for a specific example before deciding which pattern, if any, fits.',
-    'In your last difficult meeting, what held your attention, and what did someone else notice that you missed?'
+    'Reasoning, emotional experience and instinct received similar weight in your rankings. Consider what brings each perspective to the foreground.',
+    'A close result across nine situations leaves open what you might miss in any one moment. Think of a recent decision and what someone else saw that you missed.',
+    'Expectations or pressure may sometimes shape your first response before you consider what the situation requires. Look for a recurring example in your own leadership.',
+    'When the stakes are highest, which perspective tends to take over, and which becomes more difficult to access?'
   ]
 };
 
+const invitations = {
+  head: 'What might you discover by questioning the first explanation that makes sense to you?',
+  heart: 'Whose experience would be useful to understand before you move forward?',
+  action: 'What first step could you take with what you already know?'
+};
+const pressurePrompts = {
+  head: 'When you’re looking for an explanation, what helps you notice the impact on people or the need to act?',
+  heart: 'When a relationship feels at stake, what helps you check your assumptions and decide where you stand?',
+  action: 'When you feel a pull to respond or hold your ground, what helps you hear another perspective?'
+};
+
+// Pilot rules describe observed choices only. They never select an outcome.
+function observations({ points, scores, leastScores, pressureScores }) {
+  const items = [];
+  const keys = Object.keys(names);
+  const pressure = keys.find(k => pressureScores?.[k] === 3);
+  if (pressure) {
+    const earlier = scores[pressure] - 3;
+    items.push({
+      kind: 'pressure', title: 'What you noticed under pressure',
+      text: 'You chose ' + names[pressure] + ' as most natural in all three pressure scenarios ' +
+        (earlier ? 'and in ' + earlier + ' of the first six situations.' : 'and in none of the first six situations.') +
+        ' Think about whether this pattern also shows up in your work.',
+      prompt: pressurePrompts[pressure]
+    });
+  }
+  const leader = values => keys.filter(k => values[k] === Math.max(...Object.values(values)));
+  if (points) {
+    const first = leader(scores), overall = leader(points);
+    if (first.length === 1 && overall.length === 1 && first[0] !== overall[0]) {
+      items.push({ kind:'first', title:'What caught your attention first',
+        text: `You chose ${names[first[0]]} as Most natural more often than any other center (${scores[first[0]]} of nine). When middle rankings also count, ${names[overall[0]]} has the highest total.`,
+        prompt:'When does your first response differ from the perspective you return to?' });
+    }
+  }
+  const mixedCenters = keys.filter(k => scores[k] >= 3 && leastScores?.[k] >= 3);
+  const least = mixedCenters.sort((a,b) => leastScores[b]-leastScores[a])[0] || keys.find(k => leastScores?.[k] >= 5);
+  if (least) {
+    const count = leastScores[least], most = scores[least];
+    const mixed = most >= 3;
+    items.push({
+      kind: 'least', title: mixed ? 'A perspective that varies by situation' : 'A perspective worth inviting in',
+      text: 'You ranked ' + names[least] + ' least natural in ' + count + ' of nine situations' +
+        (mixed ? ' and most natural in ' + most + '. Consider what was different about those situations.'
+          : '. You may use this center skillfully even if it rarely comes first.'),
+      prompt: mixed ? 'What brings your ' + names[least] + ' Center to the foreground, and when does it recede?' : invitations[least]
+    });
+  }
+  return items;
+}
+
+function focusDetail(focus, scores) {
+  const [a,b,c] = Object.values(scores).sort((x,y) => y-x);
+  if (a === 4 && b === 3 && c === 2) {
+    const [x,y] = focus.center.split('_').sort((x,y) => scores[y]-scores[x]);
+    return 'Your choices were closely distributed. You chose ' + names[x] + ' four times and ' + names[y] +
+      ' three times, with the remaining two choices going to ' + names[Object.keys(names).find(k => scores[k] === c)] +
+      '. Consider how the situation influences what you notice first.';
+  }
+  if (a === 3) return 'You chose each center three times. What determines which perspective comes to the foreground in a particular moment?';
+  if (a === 4 || b === 4) return focus.detail + ' Together, these two perspectives accounted for ' + (a+b) + ' of your nine choices.';
+  const emphasis = a >= 7 ? 'This perspective stood out across these situations.' :
+    a === 6 ? 'This perspective came to the foreground fairly consistently.' :
+    'You also drew on other perspectives in four situations.';
+  return focus.detail + ' ' + emphasis;
+}
+
 export function resultView(result) {
-  const focus = describeProfile(result.scores);
+  const focus = describeProfile(result.scores, result.version);
   const [title, attention, overlooked, ceiling, question] = profiles[focus.center];
   const guide = getGuide(focus.center);
+  const detail = focus.weighted ? focus.detail : focusDetail(focus, result.scores);
+  const mostCounts = result.mostScores || result.scores;
+  const scoring = focus.weighted
+    ? 'Most natural earns 2 points, Middle earns 1 and Least natural earns 0. Nine situations add up to 27 points, with up to 18 for any one center.'
+    : 'Your focus reflects your Most selections. The remaining response in each situation falls in the middle.';
+  const sharesNote = 'Percentages show each center’s share of 27 points. They reflect preferences. They don’t measure skill. Rounding can make the total slightly above or below 100%.';
+  let rule = '';
+  if (focus.weighted && result.version !== 'hc-4') {
+    if (focus.center === 'inconclusive') {
+      rule = 'All three centers appear together when the highest and lowest scores are within 2 points of each other.';
+    } else if (focus.center.includes('_')) {
+      rule = 'Two centers share the lead when their scores are within 2 points, the gap to third place is larger, and the full range exceeds 2 points.';
+    } else {
+      rule = 'A lead of 3 or more points gives a single-center result. With scores of 11, 9 and 7, the even gaps suggest a slight preference for the leading center.';
+    }
+  }
+  const points = focus.weighted ? Object.keys(names).map(k => result.scores[k]) : null;
   return {
     focus: { ...focus, title, detail: result.leastScores
-      ? focus.detail.replace('of your choices', 'of your Most selections') : focus.detail },
+      ? detail.replace('of your choices', 'of your Most selections') : detail },
+    scoring, points, rule, sharesNote: focus.weighted ? sharesNote : '',
+    observations: observations({ ...result, points: focus.weighted && result.scores, scores: mostCounts }),
     ranks: result.leastScores && Object.keys(names).map(k => {
-      const most = result.scores[k], least = result.leastScores[k];
-      return [names[k], most, focus.total - most - least, least];
+      const most = mostCounts[k], least = result.leastScores[k];
+      return [names[k], most, 9 - most - least, least];
     }),
     sections: [
       ['Where your attention goes', attention],
@@ -81,14 +167,17 @@ export function resultView(result) {
 export function sectionsHtml(view) {
   const e = escapeHtml;
   const ranking = view.ranks ? `<section class="results-card"><h2 class="results-card-label">How you ranked your responses</h2>
-    <p>Your focus reflects your Most selections. The remaining response in each situation falls in the middle.</p>
+    <p>${e(view.scoring)} ${e(view.sharesNote)}</p><p>${e(view.rule)}</p>
     <table style="width:100%;text-align:center;margin:1em 0;font-size:0.9em">
     <thead><tr><th scope="col">Focus</th><th scope="col">Most</th><th scope="col">Middle</th><th scope="col">Least</th></tr></thead>
     <tbody>${view.ranks.map(([label,m,s,l]) => `<tr><th scope="row">${label}</th><td>${m}</td><td>${s}</td><td>${l}</td></tr>`).join('')}</tbody></table>
     <p>Least means less natural among these options. Think of a recent decision. What might you have seen if you had started with a perspective you ranked last?</p></section>` : '';
-  return ranking + view.sections.map(([heading,body],i) => `
-    <section class="results-card"><h2 class="results-card-label">${e(heading)}</h2>
-    <p>${e(body)}</p>${i === 3 ? `<p style="margin-top:1em">${e(view.next)}</p>` : ''}</section>`).join('');
+  const extra = view.observations.map(item => `
+    <section class="results-card"><h2>${e(item.title)}</h2>
+    <p>${e(item.text)}</p><p>${e(item.prompt)}</p></section>`).join('');
+  return view.sections.map(([heading,body],i) => `
+    ${i === 3 ? extra : ''}<section class="results-card"><h2 class="results-card-label">${e(heading)}</h2>
+    <p>${e(body)}</p>${i === 3 ? `<p style="margin-top:1em">${e(view.next)}</p>` : ''}</section>`).join('') + ranking;
 }
 
 // Inline styles and presentation tables keep the message usable without web fonts or external images.
@@ -107,15 +196,17 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
     </table>`;
   const rankings = v.ranks ? `
     <h2 style="margin:0;${label};color:#845f2c">How you ranked your responses</h2>
-    <table aria-label="Most natural responses. ${e(v.focus.counts)}" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border-collapse:collapse;text-align:center;font:15px/1.4 Arial,sans-serif;color:#203e36">
-      <thead><tr bgcolor="#20483f" style="color:#ffffff">${['Focus','Most','Middle','Least'].map(t=>`<th scope="col" style="padding:10px 3px">${t}</th>`).join('')}</tr></thead>
+    <table aria-label="Rankings by center" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border-collapse:collapse;text-align:center;font:15px/1.4 Arial,sans-serif;color:#203e36">
+      <thead><tr bgcolor="#20483f" style="color:#ffffff">${['Center','Most','Middle','Least',...(v.points ? ['Points'] : [])].map(t=>`<th scope="col" style="padding:10px 3px">${t}</th>`).join('')}</tr></thead>
       <tbody>${v.ranks.map(([title,...values],i)=>`<tr bgcolor="${i%2?'#f6f4ee':'#fcfbf8'}">
         <th scope="row" style="padding:10px 3px">${e(title)}</th>
-        ${values.map((n,j)=>`<td style="padding:10px 3px;${j===0?'background:#e1eee6;font-weight:bold;font-size:18px':''}">${n}</td>`).join('')}</tr>`).join('')}</tbody>
+        ${values.map((n,j)=>`<td style="padding:10px 3px;${j===0 && !v.focus.weighted?'background:#e1eee6;font-weight:bold;font-size:18px':''}">${n}</td>`).join('')}${v.points ? `<td style="font-weight:bold;background:#e1eee6">${v.points[i]}</td>` : ''}</tr>`).join('')}</tbody>
     </table>
-    <p style="margin:0;color:#54675f;font-size:14px">Your focus reflects the responses you chose as most natural in each of the nine situations.</p>` : '';
+    <p style="margin:0;color:#54675f;font-size:14px">${e(v.scoring)} ${e(v.sharesNote)}</p>
+    ${v.rule ? `<p style="margin:12px 0 0;color:#143c35;font-size:15px"><strong>Why this result?</strong> ${e(v.rule)}</p>` : ''}` : '';
   const [prompt,question] = v.sections[3];
   const guide = v.guides[0];
+  const [observation] = v.observations;
   const icons = ['focus','overlook','ceiling'];
   const table = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -136,6 +227,7 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
       ${button('https://www.journeycoach.co'+guide.url,'Download your guide (PDF) ↓','#1b5146','#ffffff')}
     </td></tr>
     <tr><td style="padding:24px 6%;${body}">
+      ${v.focus.weighted ? `<p style="margin:0 0 16px;font-weight:bold;color:#143c35">${e(v.focus.shares)}</p>` : ''}
       ${rankings}
       ${v.sections.slice(0,3).map(([title,copy],i)=>`
         <table ${table} style="margin-top:14px"><tr><td bgcolor="#ffffff" style="padding:16px;border:1px solid #e8dfd3;border-radius:10px;${body}">
@@ -146,6 +238,9 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
           <p style="margin:8px 0 0">${e(copy)}</p>
         </td></tr></table>`).join('')}
       <p style="margin:12px 0 20px;color:#54675f;font-size:14px">${e(v.limitation)}</p>
+      ${observation ? `<h2 style="${heading}">${e(observation.title)}</h2>
+      <p style="margin:0 0 8px">${e(observation.text)}</p>
+      <p style="margin:0 0 18px;font:italic 18px/1.4 ${serif};color:#143c35">${e(observation.prompt)}</p>` : ''}
       <table ${table}><tr><td bgcolor="#f6efe1" style="padding:18px;border-left:4px solid #be9555">
         <h2 style="margin:0 0 10px;${label};color:#845f2c">${e(prompt)}</h2>
         <p style="margin:0;font:italic 22px/1.35 ${serif};color:#143c35">${e(question)}</p>
