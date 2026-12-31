@@ -1,0 +1,93 @@
+/* Assessment layout. Keep site navigation and footer behavior shared. */
+.navbar { height:66px }
+.navbar::before { background:#143c35 }
+.hc-page { padding-top:66px; background:#fdfbf7; color:#354742; font:15px/1.55 Inter,Arial,sans-serif }
+.hc-page :is(h1,h2,h3,p) { margin:0 }
+.hc-page :is(h1,h2,h3) { color:#153e35 }
+.hc-page :is(h1,h2) { font:700 42px/1.13 'Playfair Display',Georgia,serif; text-wrap:balance }
+.hc-page h2 { font-size:27px; margin:8px 0 14px }
+.hc-page h3 { font:600 16px/1.55 Inter,Arial,sans-serif; margin:5px 0 }
+.hc-page svg { color:#ab7b36; width:26px; height:26px; flex:none }
+.hc-content,.hc-page .wrap { width:92%; max-width:1140px; margin:auto }
+.hc-page header { background:linear-gradient(115deg,#f3ebdc,#fcfaf4 60%,#f2ebdc); border-bottom:1px solid #e9e0d2 }
+.hc-page .wrap { display:grid; grid-template-columns:24% 1fr; text-align:center; align-items:center; padding:20px 4% 22px }
+.hc-page .book { width:158px; mix-blend-mode:multiply; transform:rotate(-5deg); margin:auto }
+.hc-page header p { font-size:17px; max-width:640px; margin:14px auto 20px; text-wrap:pretty }
+.hc-page .trust,.hc-page .trust span,.hc-page .center { display:flex; align-items:center }
+.hc-page .trust { justify-content:center; gap:24px; font-size:13px; font-weight:600 }
+.hc-page .trust span { gap:6px }
+.hc-page .trust svg { width:18px; height:18px }
+.hc-page :is(.label,summary),.hc-progress-meta { font-size:12px; text-transform:uppercase; font-weight:600; letter-spacing:2px; color:#8c632a }
+.hc-page .label { margin-bottom:12px }
+.hc-page summary,#hc-begin { display:none }
+.hc-uncover { margin:25px 0 32px }
+.hc-page .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:14px }
+.hc-card,.hc-form-card { background:white; border:1px solid #e9e1d5; border-radius:12px; box-shadow:0 5px 16px #41341f08 }
+.hc-card { padding:18px }
+.hc-card p { font-size:14px; line-height:1.5; color:#50605b }
+.hc-page .layout { display:grid; grid-template-columns:4fr 6fr; gap:5%; align-items:start; padding-bottom:52px }
+.hc-page .about { padding-top:10px }
+.hc-page .center { gap:16px; margin:14px 0 }
+.hc-page .center svg { background:#f6efe1; width:46px; height:46px; border-radius:50%; padding:10px }
+.hc-page .center h3 { margin:0 0 1px }
+.hc-page .about p { margin:14px 0 }
+.hc-page .reflection { font:italic 18px/1.5 Georgia,serif; color:#20483e; border-left:3px solid #cca562; padding-left:14px }
+
+/* Intro and question steps */
+.hc-form-card { min-width:0; padding:25px 30px; border-top:4px solid #c5a065; box-shadow:0 8px 26px #4238210d }
+.hc-assessment-shell { scroll-margin-top:74px }
+.hc-progress-meta,.hc-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.hc-progress-track { height:5px; background:#eee8dd; margin:8px 0; border-radius:6px }
+.hc-progress-bar { height:100%; background:#bf9656; border-radius:inherit }
+.is-intro .hc-progress-track,.hc-hidden { display:none }
+.hc-page .guide { margin:0 0 18px; padding:14px 16px; background:#f8f7f2; border-radius:8px; font-size:14px }
+.hc-page .guide p { margin:5px 0 }
+.hc-page .guide b { color:#17633d }
+.hc-page .guide b.red { color:#a13236 }
+.hc-page .guide b::before { content:'●'; margin-right:7px; font-size:12px }
+.hc-field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.hc-field label { font-size:13px; font-weight:600; color:#20483e }
+.hc-input { display:block; width:100%; margin-top:5px; border:1px solid #bdc9c2; padding:11px; border-radius:6px; font:16px Inter,Arial; background:white; color:#173c34 }
+.hc-page .hc-step-copy { font-size:13px; color:#58645f; margin:14px 0 }
+.hc-btn,#hc-begin { font:600 15px Inter,Arial; cursor:pointer; background:#d5ad6e; border:none; border-radius:7px; color:#172e28; padding:15px 20px }
+.hc-btn-secondary { background:#eef2ee }
+#hc-next-btn { flex:1 }
+.hc-btn:hover,#hc-begin:hover { background:#e2c18c }
+.hc-btn:disabled { opacity:.6; cursor:wait }
+.hc-page :is(button,input,summary):focus-visible { outline:3px solid #966b32; outline-offset:2px }
+.hc-error:not(:empty) { margin:10px 0; color:#a13236 }
+#hc-instinct-hint,.hc-page .hc-rank-status { font-size:14px; color:#50605b }
+.hc-page h3.hc-step-title { font:700 22px/1.3 'Playfair Display',Georgia,serif; margin:10px 0 }
+.hc-choice { padding:12px 0; border-bottom:1px solid #e8e3db }
+.hc-ranks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:7px }
+.hc-ranks button { border-color:#71867c }
+.hc-page .hc-rank-status { margin:12px 0 }
+#hc-assessment-turnstile:not(:empty) { flex-basis:100% }
+.hc-result-card .results-card { margin:18px 0 }
+.hc-result-card h2 { font-size:20px }
+
+@media (max-width:900px) {
+    .hc-page .cards { grid-template-columns:1fr 1fr }
+    .hc-page .layout { grid-template-columns:minmax(0,1fr); gap:22px }
+    .hc-page .book { width:125px }
+    .hc-page .trust { flex-wrap:wrap; gap:8px 15px }
+    .hc-page h1 { font-size:34px }
+}
+@media (max-width:640px) {
+    .hc-page .wrap { display:block; padding:26px 0 }
+    .hc-page .book,.hc-page .label { display:none }
+    #hc-begin { display:inline-block; margin-top:18px }
+    .hc-page .cards,.hc-field-grid { grid-template-columns:minmax(0,1fr) }
+    .hc-page .cards { margin:12px 0 }
+    .hc-uncover,.hc-page .about { margin:0; padding:0 }
+    .hc-page .layout { gap:16px }
+    .hc-page summary { display:list-item; cursor:pointer; padding:16px 0; border-bottom:1px solid #e4dece }
+    .hc-page h1 { font-size:30px }
+    .hc-page h2 { font-size:23px }
+    .hc-form-card { padding:18px 14px }
+    .hc-progress-meta { text-transform:none; letter-spacing:0; gap:4px }
+    .hc-page h3.hc-step-title { font-size:18px; margin:8px 0 }
+    .hc-choice { padding:8px 0; line-height:1.35 }
+    .hc-ranks button { font-size:clamp(13px,3.7vw,14px); padding:5px 2px }
+    .hc-btn { padding:14px 10px }
+}

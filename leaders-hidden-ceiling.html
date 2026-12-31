@@ -39,653 +39,8 @@
     <link rel="icon" type="image/png" href="assets/images/favicon.png">
     <link rel="apple-touch-icon" href="assets/images/favicon.png">
 
-    <style>
-        /* ── Page Header ──────────────────────────────────────────── */
-        .hc-header {
-            padding-top: 110px;
-            padding-bottom: 30px;
-            text-align: center;
-            background: linear-gradient(180deg, var(--color-bg-primary) 0%, var(--color-bg-secondary) 100%);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .hc-header h1 {
-            font-size: clamp(2.2rem, 5vw, 3.5rem);
-            margin-bottom: 1.25rem;
-            line-height: 1.15;
-        }
-
-        .hc-header p {
-            color: var(--color-text-secondary);
-            font-size: 1.1rem;
-            max-width: 620px;
-            margin: 0 auto 2rem auto;
-            line-height: 1.75;
-        }
-
-        .hc-divider {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 1rem;
-            max-width: 300px;
-            margin: 0 auto;
-        }
-
-        .hc-divider::before,
-        .hc-divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: linear-gradient(to right, transparent, rgba(201, 169, 110, 0.4), transparent);
-        }
-
-        .hc-divider span {
-            width: 8px;
-            height: 8px;
-            background: var(--color-accent-gold);
-            transform: rotate(45deg);
-            display: block;
-            flex-shrink: 0;
-        }
-
-        /* ── Form section + left-column layout ───────────────────── */
-        .hc-form-section {
-            padding: 2rem 0 5rem;
-            background: var(--color-bg-primary);
-        }
-
-        .hc-layout {
-            max-width: 1160px;
-            margin: 0 auto;
-            padding: 0 1.5rem;
-            display: grid;
-            grid-template-columns: 4fr 6fr;
-            gap: 28px 44px;
-            align-items: start;
-        }
-
-        /* ── Left column: heading + cards + trust ─────────────────── */
-        .hc-left-col {
-            position: static;
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-        }
-
-        .hc-left-heading {
-            padding-bottom: 1.5rem;
-            border-bottom: 1px solid rgba(255,255,255,0.06);
-        }
-
-        .hc-left-heading .eyebrow {
-            display: block;
-            font-size: 0.68rem;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            color: var(--color-accent-gold);
-            margin-bottom: 0.75rem;
-        }
-
-        .hc-left-heading h1 {
-            font-size: clamp(1.8rem, 3vw, 2.6rem);
-            line-height: 1.15;
-            margin-bottom: 0.9rem;
-        }
-
-        .hc-left-heading p + p { margin-top: 0.7rem; }
-        .hc-left-heading p {
-            color: var(--color-text-secondary);
-            font-size: 0.95rem;
-            line-height: 1.7;
-            margin: 0;
-        }
-
-        /* ── "What You'll Uncover" cards above the form ──────────────── */
-        .hc-uncover-label {
-            font-size: 0.68rem;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            color: var(--color-accent-gold);
-            margin-bottom: 0.75rem;
-            display: block;
-        }
-
-        .hc-cards-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 0.85rem;
-        }
-
-        .hc-card {
-            background: var(--color-bg-secondary);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            border-radius: 8px;
-            padding: 1.1rem 1.25rem;
-            display: flex;
-            align-items: flex-start;
-            gap: 1rem;
-            transition: border-color 0.3s ease;
-        }
-
-        .hc-card:hover {
-            border-color: rgba(201, 169, 110, 0.25);
-        }
-
-        .hc-card-icon {
-            width: 28px;
-            height: 28px;
-            fill: var(--color-accent-gold);
-            flex-shrink: 0;
-            margin-top: 2px;
-        }
-
-        .hc-card-body h3 {
-            font-size: 0.9rem;
-            margin-bottom: 0.25rem;
-            color: var(--color-text-primary);
-            font-family: var(--font-body);
-            font-weight: 600;
-        }
-
-        .hc-card-body p {
-            font-size: 0.82rem;
-            color: var(--color-text-muted);
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        /* ── Trust badges ─────────────────────────────────────────── */
-        .hc-trust {
-            display: flex;
-            flex-direction: column;
-            gap: 0.6rem;
-            border-top: 1px solid rgba(255,255,255,0.06);
-            padding-top: 1.25rem;
-        }
-
-        .hc-trust-item {
-            display: flex;
-            align-items: center;
-            gap: 0.6rem;
-            color: var(--color-text-muted);
-            font-size: 0.78rem;
-            letter-spacing: 0.3px;
-        }
-
-        .hc-trust-item svg {
-            width: 15px;
-            height: 15px;
-            fill: var(--color-accent-gold);
-            flex-shrink: 0;
-        }
-
-        .hc-form-wrapper {
-            min-width: 0;
-        }
-
-        .hc-form-card {
-            background: var(--color-bg-secondary);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 12px;
-            padding: 2.5rem 2.5rem 2rem;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        }
-
-        .hc-form-intro {
-            display: flex;
-            align-items: center;
-            gap: 1.25rem;
-            margin-bottom: 2rem;
-            padding-bottom: 2rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .hc-form-icon {
-            width: 48px;
-            height: 48px;
-            flex-shrink: 0;
-            background: rgba(201, 169, 110, 0.1);
-            border: 1px solid rgba(201, 169, 110, 0.25);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .hc-form-icon svg {
-            width: 22px;
-            height: 22px;
-            fill: var(--color-accent-gold);
-        }
-
-        .hc-form-intro-text h2 {
-            font-size: 1.25rem;
-            margin-bottom: 0.2rem;
-            color: var(--color-text-primary);
-        }
-
-        .hc-form-intro-text p {
-            font-size: 0.9rem;
-            color: var(--color-text-muted);
-            line-height: 1.5;
-        }
-
-        /* ── Assessment shell ────────────────────────────────────── */
-        .hc-assessment-shell {
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-        }
-
-        .hc-progress-wrap {
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        .hc-progress-meta {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            font-size: 0.82rem;
-            color: var(--color-text-muted);
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        .hc-progress-track {
-            width: 100%;
-            height: 8px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
-            overflow: hidden;
-        }
-
-        .hc-progress-bar {
-            width: 0;
-            height: 100%;
-            border-radius: 999px;
-            background: linear-gradient(90deg, var(--color-accent-gold), #d8bb84);
-            transition: width 0.25s ease;
-        }
-
-        .hc-step-card {
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.02);
-            padding: 1.5rem;
-        }
-
-        .hc-step-eyebrow {
-            display: inline-block;
-            font-size: 0.72rem;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            color: var(--color-accent-gold);
-            margin-bottom: 0.9rem;
-        }
-
-        .hc-step-title {
-            font-size: clamp(1.2rem, 2vw, 1.6rem);
-            margin-bottom: 0.65rem;
-            line-height: 1.3;
-        }
-
-        .hc-step-copy {
-            color: var(--color-text-secondary);
-            font-size: 0.96rem;
-            line-height: 1.7;
-            margin-bottom: 1.4rem;
-        }
-
-        .hc-field-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-        }
-
-        .hc-field {
-            display: flex;
-            flex-direction: column;
-            gap: 0.45rem;
-        }
-
-        .hc-field label {
-            font-size: 0.78rem;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--color-text-muted);
-            font-weight: 600;
-        }
-
-        .hc-input {
-            width: 100%;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            background: rgba(255, 255, 255, 0.04);
-            color: var(--color-text-primary);
-            padding: 0.95rem 1rem;
-            font-size: 1rem;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .hc-input:focus {
-            outline: none;
-            border-color: rgba(201, 169, 110, 0.55);
-            box-shadow: 0 0 0 3px rgba(201, 169, 110, 0.12);
-        }
-
-        .hc-hidden {
-            position: absolute;
-            left: -9999px;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-        }
-
-        .hc-progress-meta { flex-wrap: wrap; }
-        .hc-choice-list {
-            display: flex;
-            flex-direction: column;
-            gap: 0.85rem;
-        }
-
-        .hc-choice {
-            padding: 0.85rem;
-            border: 1px solid rgba(255,255,255,.18);
-            border-radius: 8px;
-            background: rgba(255,255,255,.03);
-            color: var(--color-text-primary);
-        }
-
-        .hc-choice span {
-            display: block;
-            color: var(--color-text-secondary);
-            line-height: 1.65;
-            font-size: 0.95rem;
-        }
-
-        .hc-actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 1rem;
-            margin-top: 0.75rem;
-        }
-
-        .hc-btn-group {
-            display: flex;
-            gap: 0.75rem;
-            flex-wrap: wrap;
-        }
-
-        .hc-btn {
-            border: 1px solid transparent;
-            border-radius: 6px;
-            padding: 0.9rem 1.35rem;
-            font-size: 0.95rem;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: var(--font-body);
-            transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-        }
-
-        .hc-btn[hidden] { display: none; }
-        .hc-btn:focus-visible { outline: 2px solid var(--color-accent-gold); outline-offset: 3px; }
-        .hc-actions { flex-wrap: wrap; }
-        .hc-btn:hover { transform: translateY(-1px); }
-
-        .hc-btn-primary {
-            background: var(--color-accent-gold);
-            color: #1b1d1e;
-        }
-
-        .hc-btn-secondary {
-            background: transparent;
-            color: var(--color-text-secondary);
-            border-color: rgba(255, 255, 255, 0.14);
-        }
-
-        .hc-btn[disabled] {
-            opacity: 0.55;
-            cursor: not-allowed;
-            transform: none;
-        }
-
-        .hc-error {
-            min-height: 1.4rem;
-            color: #e48d8d;
-            font-size: 0.9rem;
-        }
-
-        /* ── Result card ─────────────────────────────────────────── */
-        .hc-result-card {
-            display: none;
-            flex-direction: column;
-            gap: 0;
-            border: 1px solid rgba(201, 169, 110, 0.22);
-            border-radius: 10px;
-            overflow: hidden;
-            background: linear-gradient(180deg, rgba(201, 169, 110, 0.06), rgba(255, 255, 255, 0.01));
-        }
-
-        .hc-result-card.is-visible { display: flex; }
-
-        /* Score strip — compact, at the very top */
-        .hc-score-grid {
-            display: flex;
-            gap: 2rem;
-            flex-wrap: wrap;
-            padding: 0.85rem 1.75rem;
-            background: rgba(255, 255, 255, 0.03);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        }
-
-        .hc-score-card {
-            display: flex;
-            align-items: baseline;
-            gap: 0.5rem;
-            border: none;
-            background: none;
-            padding: 0;
-            border-radius: 0;
-        }
-
-        .hc-score-card strong {
-            display: inline;
-            font-size: 0.68rem;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-            color: var(--color-text-muted);
-            margin: 0;
-        }
-
-        .hc-score-card span {
-            font-size: 1rem;
-            font-weight: 700;
-            color: var(--color-accent-gold);
-            font-family: var(--font-heading);
-            line-height: 1;
-        }
-
-        /* Result header — title + summary */
-        .hc-result-top {
-            padding: 1.75rem 1.75rem 1.5rem;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        }
-
-        .hc-result-top h3 {
-            font-size: clamp(1.5rem, 2.5vw, 2rem);
-            margin-bottom: 0.65rem;
-            line-height: 1.2;
-        }
-
-        .hc-result-pill {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.3rem 0.7rem;
-            border-radius: 999px;
-            background: rgba(201, 169, 110, 0.16);
-            color: var(--color-accent-gold);
-            font-size: 0.72rem;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            font-weight: 700;
-            margin-bottom: 0.75rem;
-        }
-
-        .hc-result-top p {
-            color: var(--color-text-secondary);
-            line-height: 1.7;
-            margin: 0;
-            font-size: 0.97rem;
-        }
-
-        /* Insight panels — stacked, prominent */
-        .hc-result-grid {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .hc-result-panel {
-            padding: 1.6rem 1.75rem;
-            border: none;
-            border-radius: 0;
-            background: transparent;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .hc-result-panel:last-child { border-bottom: none; }
-
-        .hc-result-panel strong {
-            display: block;
-            font-size: 0.7rem;
-            letter-spacing: 0.15em;
-            text-transform: uppercase;
-            color: var(--color-accent-gold);
-            margin-bottom: 0.65rem;
-            font-family: var(--font-body);
-        }
-
-        .hc-result-panel p {
-            color: var(--color-text-primary);
-            line-height: 1.8;
-            margin: 0;
-            font-size: 1.05rem;
-        }
-
-        .hc-result-list {
-            margin: 0;
-            padding-left: 1.1rem;
-            color: var(--color-text-primary);
-            line-height: 1.8;
-            font-size: 1.05rem;
-        }
-
-        .hc-result-list li + li { margin-top: 0.6rem; }
-
-        /* CTA at the bottom of the result card */
-        .hc-result-cta {
-            padding: 1.5rem 1.75rem;
-            background: rgba(255, 255, 255, 0.02);
-            border-top: 1px solid rgba(255, 255, 255, 0.07);
-        }
-
-        @keyframes hc-spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* ── Responsive ──────────────────────────────────────────── */
-        .hc-uncover { grid-column: 1 / -1; }
-
-        @media (min-width: 641px) {
-            .hc-header img { width: 158px !important; }
-            .hc-cards-stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-            .hc-card { flex-direction: column; padding: 18px; }
-            .hc-trust { flex-direction: row; flex-wrap: wrap; gap: 12px; }
-            .hc-trust-item { font-size: 12px; }
-            .hc-left-heading p { line-height: 1.65; }
-            .hc-form-card { padding: 26px; }
-            .hc-assessment-shell { gap: 10px; }
-            .hc-step-card { padding: 6px 0; }
-            .hc-step-copy { margin-bottom: 12px; }
-            .hc-step-eyebrow, .hc-error:empty { display: none; }
-        }
-
-        @media (max-width: 860px) {
-            .hc-layout {
-                grid-template-columns: 1fr;
-            }
-
-            .hc-left-col {
-                position: static;
-            }
-
-            .hc-cards-stack {
-                display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                gap: 0.75rem;
-            }
-
-            .hc-trust {
-                flex-direction: row;
-                flex-wrap: wrap;
-                gap: 0.5rem 1.25rem;
-                border-top: none;
-                padding-top: 0;
-                border-top: 1px solid rgba(255,255,255,0.06);
-                padding-top: 1rem;
-            }
-        }
-
-        @media (max-width: 640px) {
-            .hc-header {
-                padding-top: 90px;
-            }
-
-            .hc-cards-stack {
-                grid-template-columns: 1fr;
-            }
-
-            .hc-form-card {
-                padding: 1.75rem 1.25rem 1.5rem;
-                border-radius: 8px;
-            }
-
-            .hc-form-intro {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-
-            .hc-field-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .hc-score-grid {
-                gap: 1rem;
-                padding: 0.75rem 1.25rem;
-            }
-
-            .hc-result-top,
-            .hc-result-panel,
-            .hc-result-cta {
-                padding-left: 1.25rem;
-                padding-right: 1.25rem;
-            }
-
-            .hc-step-card {
-                padding: 1.25rem;
-            }
-        }
-    </style>
-    <link rel="stylesheet" href="css/hidden-ceiling-ranking.css?v=2">
+    <link rel="stylesheet" href="css/hidden-ceiling-ranking.css?v=3">
+    <link rel="stylesheet" href="css/hidden-ceiling.css?v=1">
 </head>
 
 <body>
@@ -716,134 +71,90 @@
         </div>
     </nav>
 
-    <main>
-        <!-- Page Header -->
-        <header class="hc-header" style="text-align: left; padding-top: 100px; padding-bottom: 20px;">
-            <div class="container" style="display: flex; align-items: center; justify-content: space-between; gap: 2rem; flex-wrap: wrap;">
-                <div style="flex: 0.8; min-width: 240px; display: flex; justify-content: center; align-items: center; position: relative; z-index: 1;">
-                    <div class="reveal-img delay-100" style="position: relative;">
-                        <!-- Subtle glow behind the book -->
-                        <div style="position: absolute; top: 50%; left: 50%; width: 80%; height: 80%; transform: translate(-50%, -50%); background: var(--color-accent-gold); filter: blur(60px); opacity: 0.15; border-radius: 50%;"></div>
-                        <img src="assets/images/hidden-ceiling-guide.webp" alt="Hidden Ceiling Guide"
-                             style="position: relative; max-width: 100%; width: 210px; height: auto; filter: drop-shadow(0 25px 35px rgba(0, 0, 0, 0.6)); transform: perspective(1200px) rotateY(-12deg) rotateX(4deg) rotateZ(-2deg); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);"
-                             onmouseover="this.style.transform='perspective(1200px) rotateY(-4deg) rotateX(2deg) rotateZ(0deg)'"
-                             onmouseout="this.style.transform='perspective(1200px) rotateY(-12deg) rotateX(4deg) rotateZ(-2deg)'">
-                    </div>
-                </div>
-                <div style="flex: 1.5; min-width: min(100%, 320px); z-index: 2; display: flex; flex-direction: column; align-items: center; text-align: center;">
-                    <h1 class="reveal-text" style="margin-bottom: 0.8rem; font-size: clamp(2rem, 4vw, 2.8rem);">The Leader’s Hidden Ceiling Assessment</h1>
-                    <p class="reveal-text delay-200" style="margin: 0 auto 1.5rem auto; max-width: 600px; font-size: 1.05rem; line-height: 1.6;">
-                        Where you naturally focus your attention shapes both what you see and what you miss. What you miss may be creating a Hidden Ceiling in your leadership.
-                    </p>
-                    <button type="button" id="hc-begin" class="hc-btn hc-btn-primary">Begin My Assessment</button>
-                    <div class="hc-divider reveal-text delay-300" style="margin: 0 auto; justify-content: center; max-width: 200px;"><span></span></div>
-                </div>
-            </div>
+    <main class="hc-page">
+        <header>
+            <div class="wrap">
+                <img class="book" src="assets/images/hidden-ceiling-guide.webp" alt="Hidden Ceiling Guide"><div>
+                    <h1>The Leader’s Hidden Ceiling Assessment</h1>
+                    <p>Where you naturally focus your attention shapes both what you see and what you miss. What you miss may be creating a Hidden Ceiling in your leadership.</p>
+                    <div class="trust"><span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 11l3 3 5-6"/></svg>Confidential &amp; Secure</span><span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 2 3 8l3 12h12l3-12ZM12 2 6 20 21 8H3l15 12Z"/></svg>Enneagram-Grounded</span><span>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M4 5h2m4 0h10M4 12h2m4 0h10M4 19h2m4 0h10"/></svg>9 Questions</span></div>
+                    <button type="button" id="hc-begin">Begin My Assessment ↓</button></div></div>
         </header>
-
-        <!-- Form Section with left column -->
-        <section class="hc-form-section">
-            <div class="hc-layout">
-
-                <div class="hc-uncover">
-                    <span class="hc-uncover-label">What You'll Uncover</span>
-                    <div class="hc-cards-stack">
-                        <div class="hc-card">
-                            <svg class="hc-card-icon" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <div class="hc-card-body">
-                                <h3>Your Leadership Focus</h3>
-                                <p>Discover what tends to catch your attention in everyday decisions and under pressure.</p>
+        <div class="hc-content">
+            <details open class="benefits hc-uncover">
+                <summary>What You’ll Uncover</summary>
+                <div class="label">What You’ll Uncover</div>
+                <div class="cards">
+                    <article class="hc-card">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>
+                        <h3>Your Leadership Focus</h3>
+                        <p>Discover what tends to catch your attention in everyday decisions and under pressure.</p>
+                    </article>
+                    <article class="hc-card">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>
+                        <h3>What You May Overlook</h3>
+                        <p>Consider what may receive less attention when you rely on your usual approach.</p>
+                    </article>
+                    <article class="hc-card">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M2 5h20M3 20l6-9 4 5 3-4 5 8ZM7 14l2 1 2-1"/></svg>
+                        <h3>A Possible Hidden Ceiling</h3>
+                        <p>Explore an example of how a strength could begin to limit your impact.</p>
+                    </article>
+                    <article class="hc-card">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M21 11a9 8 0 0 1-9 8l-3-.4L4 21l1-5A9 8 0 1 1 21 11ZM9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1m0 2.5h.01"/></svg>
+                        <h3>A Question to Explore</h3>
+                        <p>Take a question into your next conversation with a colleague or coach.</p>
+                    </article></div>
+            </details>
+            <div class="layout">
+                <details open class="about">
+                    <summary>About This Assessment</summary>
+                    <div class="label">About This Assessment</div>
+                    <p>Every leader draws on three centers of intelligence.</p>
+                    <div class="center">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M9 21v-4H5v-4H3l2-5a8 8 0 1 1 14 7v6M14 7a2 2 0 1 0-3 3l1 2h2l1-2a2 2 0 0 0-1-3M12 14h2"/></svg><div>
+                            <h3>Your Head Center</h3>Helps you understand what is happening.</div></div>
+                    <div class="center">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z"/></svg><div>
+                            <h3>Your Heart Center</h3>Helps you recognize what matters to you and others.</div></div>
+                    <div class="center">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg><div>
+                            <h3>Your Action Center</h3>Helps you sense what needs to happen and respond.</div></div>
+                    <p>You have access to all three centers. Yet you may naturally give one center more attention than the others, particularly under pressure.</p>
+                    <p class="reflection">That natural preference can be the source of some of your greatest leadership strengths. It can also contribute to a blind spot that becomes a Hidden Ceiling.</p>
+                </details>
+                <section id="assessment" class="hc-form-card" aria-label="Assessment form">
+                    <div class="hc-assessment-shell" id="hc-assessment-shell">
+                        <div class="hc-progress-wrap">
+                            <div class="hc-progress-meta">
+                                <span id="hc-progress-label">Getting started</span>
+                                <span id="hc-progress-caption"></span>
+                            </div>
+                            <div class="hc-progress-track">
+                                <div class="hc-progress-bar" id="hc-progress-bar"></div>
                             </div>
                         </div>
-                        <div class="hc-card">
-                            <svg class="hc-card-icon" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <div class="hc-card-body">
-                                <h3>What You May Overlook</h3>
-                                <p>Consider what may receive less attention when you rely on your usual approach.</p>                                </div>
-                        </div>
-                        <div class="hc-card">
-                            <svg class="hc-card-icon" viewBox="0 0 24 24">
-                                <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>
-                            </svg>
-                            <div class="hc-card-body">
-                                <h3>A Possible Hidden Ceiling</h3>
-                                <p>Explore an example of how a strength could begin to limit your impact.</p>
+                        <p id="hc-instinct-hint" hidden>Choose what you actually did.</p>
+
+                        <form id="hc-assessment-form" novalidate>
+                            <div class="hc-step-card" id="hc-step-container"></div>
+                            <div class="hc-error" id="hc-form-error" aria-live="polite"></div>
+                            <input type="text" id="hc-company" name="company" class="hc-hidden" tabindex="-1" autocomplete="off">
+                            <div class="hc-actions" id="hc-actions">
+                                <div id="hc-assessment-turnstile" style="display:none;"></div>
+                                <button type="button" class="hc-btn hc-btn-secondary" id="hc-back-btn" hidden>Back</button>
+                                <button type="button" class="hc-btn hc-btn-primary" id="hc-next-btn">Begin My Assessment →</button>
                             </div>
-                        </div>
-                        <div class="hc-card">
-                            <svg class="hc-card-icon" viewBox="0 0 24 24">
-                                <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
-                            </svg>
-                            <div class="hc-card-body">
-                                <h3>A Question to Explore</h3>
-                                <p>Take a question into your next conversation with a colleague or coach.</p>
-                            </div>
-                        </div>
+                        </form>
+
+                        <div class="hc-result-card" id="hc-result-card" aria-live="polite"></div>
                     </div>
-                </div>
-
-                <!-- Left column: introduction and trust badges -->
-                <div class="hc-left-col fade-in-scroll">
-                    <div class="hc-left-heading">
-                        <span class="eyebrow">About This Assessment</span>
-                        <p>Every leader draws on three centers of intelligence.</p>
-                        <p><strong>Your Head</strong> helps you understand what is happening.<br>
-                        <strong>Your Heart</strong> helps you recognize what matters to you and others.<br>
-                        <strong>Your Action Center</strong> helps you sense what needs to happen and respond.</p>
-                        <p>You have access to all three. Yet you may naturally give one more attention than the others, particularly under pressure.</p>
-                        <p>That natural preference can be the source of some of your greatest leadership strengths. It can also contribute to a blind spot that becomes a Hidden Ceiling.</p>
-                    </div>
-
-                    <!-- Trust badges -->
-                    <div class="hc-trust">
-                        <div class="hc-trust-item">
-                            <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.25 3.75 10.15 9 11.25C17.25 21.15 21 16.25 21 11V5l-9-4zm-2 15l-4-4 1.41-1.41L10 13.17l6.59-6.59L18 8l-8 8z"/></svg>
-                            Confidential &amp; Secure
-                        </div>
-                        <div class="hc-trust-item">
-                            <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-                            Enneagram-Grounded
-                        </div>
-                        <div class="hc-trust-item">
-                            <svg viewBox="0 0 24 24"><path d="M13 2.05V4.05C17.39 4.59 20.5 8.58 19.96 12.97C19.5 16.61 16.64 19.5 13 19.93V21.93C18.5 21.38 22.5 16.5 21.95 11C21.5 6.25 17.73 2.5 13 2.05M11 2.06C9.05 2.25 7.19 3 5.67 4.26L7.1 5.74C8.22 4.84 9.57 4.26 11 4.06V2.06M4.26 5.67C3 7.19 2.25 9.04 2.05 11H4.05C4.24 9.58 4.8 8.23 5.69 7.1L4.26 5.67M2.06 13C2.26 14.96 3.03 16.81 4.27 18.33L5.69 16.9C4.81 15.77 4.24 14.42 4.06 13H2.06M7.1 18.37L5.67 19.74C7.18 21 9.04 21.79 11 22V20C9.58 19.82 8.23 19.25 7.1 18.37Z"/></svg>
-                            9 Questions
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Right: native assessment form -->
-                <div class="hc-form-wrapper">
-                    <div class="hc-form-card fade-in-scroll">
-                        <div class="hc-assessment-shell" id="hc-assessment-shell">
-                            <div class="hc-progress-wrap">
-                                <div class="hc-progress-meta">
-                                    <span id="hc-progress-label">Getting started</span>
-                                    <span id="hc-progress-caption"></span>
-                                </div>
-                                <div class="hc-progress-track">
-                                    <div class="hc-progress-bar" id="hc-progress-bar"></div>
-                                </div>
-                            </div>
-                            <p id="hc-instinct-hint" style="display:none;font-size:0.78rem;color:var(--color-text-muted,#8a8a8a);font-style:italic;margin:0 0 4px;text-align:center;">Choose what you actually did.</p>
-
-                            <form id="hc-assessment-form" novalidate>
-                                <div class="hc-step-card" id="hc-step-container"></div>
-                                <div class="hc-error" id="hc-form-error" aria-live="polite"></div>
-                                <input type="text" id="hc-company" name="company" class="hc-hidden" tabindex="-1" autocomplete="off">
-                                <div class="hc-actions" id="hc-actions" style="justify-content:flex-end;">
-                                    <div id="hc-assessment-turnstile" style="display:none;"></div>
-                                    <button type="button" class="hc-btn hc-btn-secondary" id="hc-back-btn" hidden>Back</button>
-                                    <button type="button" class="hc-btn hc-btn-primary" id="hc-next-btn">Continue</button>
-                                </div>
-                            </form>
-
-                            <div class="hc-result-card" id="hc-result-card" aria-live="polite"></div>
-                        </div>
-                    </div>
-                </div><!-- /.hc-form-wrapper -->
-            </div><!-- /.hc-layout -->
-        </section>
-
+                </section>
+            </div>
+        </div>
     </main>
 
     <footer style="padding: 3rem 0; background: var(--color-bg-primary); border-top: 1px solid rgba(255,255,255,0.05);">
@@ -867,7 +178,7 @@
     <script src="js/nav.js?v=12" defer></script>
     <script src="js/visit-tracker.js?v=4" defer></script>
     <script src="js/main.js?v=7" defer></script>
-    <script type="module" src="js/hidden-ceiling.js?v=17"></script>
+    <script type="module" src="js/hidden-ceiling.js?v=18"></script>
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=initHcTurnstile&render=explicit" async defer></script>
 </body>
 

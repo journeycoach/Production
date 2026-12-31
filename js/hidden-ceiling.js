@@ -62,26 +62,9 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
     const instinctHint = document.getElementById('hc-instinct-hint');
 
     const phone = matchMedia('(max-width:640px)');
-    const introPanels = ['.hc-left-heading','.hc-uncover'].map(selector => {
-        const block = document.querySelector(selector);
-        const details = document.createElement('details');
-        const summary = document.createElement('summary');
-        summary.textContent = block.querySelector('.eyebrow,.hc-uncover-label').textContent;
-        details.append(summary);
-        return {block,details};
-    });
+    const introPanels = document.querySelectorAll('.hc-page details');
     function layoutIntro() {
-        const cards = introPanels[1].block;
-        if (phone.matches) document.querySelector('.hc-trust').before(cards);
-        for (const {block,details} of introPanels) {
-            if (phone.matches) {
-                block.replaceWith(details);
-                details.append(block);
-            } else if (details.isConnected) {
-                details.replaceWith(block);
-            }
-        }
-        if (!phone.matches) document.querySelector('.hc-layout').prepend(cards);
+        introPanels.forEach(panel => { panel.open = !phone.matches; });
     }
     layoutIntro();
     phone.addEventListener('change',layoutIntro);
@@ -113,7 +96,8 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
         window._hcIsLastStep = isLast;
         nextBtn.hidden = false;
         backBtn.hidden = state.stepIndex === 0;
-        nextBtn.textContent = isLast ? 'Get My Results' : 'Continue';
+        shell.classList.toggle('is-intro', step.type === 'intro');
+        nextBtn.textContent = step.type === 'intro' ? 'Begin My Assessment →' : isLast ? 'Get My Results' : 'Continue';
 
         const turnstileEl = document.getElementById('hc-assessment-turnstile');
         if (turnstileEl) {
@@ -131,30 +115,35 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=10'
 
 
         if (instinctHint) {
-            instinctHint.style.display = step.type === 'intro' ? 'none' : '';
+            instinctHint.hidden = step.type === 'intro';
             instinctHint.textContent = 'Choose one Most natural and one Least natural response.';
         }
 
         if (step.type === 'intro') {
             stepContainer.innerHTML = `
-                <span class="hc-step-eyebrow">${escapeAttr(step.eyebrow)}</span>
-                <h3 class="hc-step-title">${escapeAttr(step.title)}</h3>
-                <p class="hc-step-copy">${escapeAttr(step.copy)}</p>
-                <p class="hc-step-copy">Your name, email and ranked responses are saved for coaching review. You’ll receive your results and guide by email. This assessment does not enroll you in follow-up emails.</p>
+                <h2 class="hc-step-title">${escapeAttr(step.title)}</h2>
+                <div class="guide">
+                    <strong>How to complete your assessment</strong>
+                    <p>For each of the nine situations, select two responses.</p>
+                    <p><b>Most natural</b> — the response that feels most like you.</p>
+                    <p><b class="red">Least natural</b> — the response that feels least like you.</p>
+                    The remaining response falls in the middle. There are no right or wrong answers.
+                </div>
                 <div class="hc-field-grid">
                     <div class="hc-field">
-                        <label for="hc-firstName">First Name</label>
-                        <input class="hc-input" id="hc-firstName" type="text" value="${escapeAttr(state.firstName)}" autocomplete="given-name" placeholder="First">
+                        <label for="hc-firstName">First name</label>
+                        <input class="hc-input" id="hc-firstName" type="text" value="${escapeAttr(state.firstName)}" autocomplete="given-name" placeholder="First name">
                     </div>
                     <div class="hc-field">
-                        <label for="hc-lastName">Last Name</label>
-                        <input class="hc-input" id="hc-lastName" type="text" value="${escapeAttr(state.lastName)}" autocomplete="family-name" placeholder="Last">
+                        <label for="hc-lastName">Last name</label>
+                        <input class="hc-input" id="hc-lastName" type="text" value="${escapeAttr(state.lastName)}" autocomplete="family-name" placeholder="Last name">
                     </div>
                     <div class="hc-field" style="grid-column: 1 / -1;">
                         <label for="hc-email">Email</label>
                         <input class="hc-input" id="hc-email" type="email" value="${escapeAttr(state.email)}" autocomplete="email" placeholder="you@example.com">
                     </div>
                 </div>
+                <p class="hc-step-copy">Your name, email and ranked responses are saved for coaching review. You’ll receive your results and guide by email. This assessment does not enroll you in follow-up emails.</p>
             `;
             // Save intro fields on input so progress restores them
             ['hc-firstName','hc-lastName','hc-email'].forEach(id => {
