@@ -1,3 +1,4 @@
+import {campaignStats} from '../_hidden-ceiling-campaigns.js';
 import {launchStats,manageResult} from '../_hidden-ceiling-launch.js';
 import { readPerformance } from '../_hidden-ceiling-activity.js';
 import crypto from 'crypto';
@@ -210,6 +211,14 @@ export default async function handler(req, res) {
       return manageResult(req,res,sql,Resend);
     }
     if (req.method !== 'GET') return res.status(405).json({error:'Method not allowed'});
+    if(req.query.campaigns==='1') {
+      const {from,to}=req.query;
+      const valid=d=>typeof d==='string' && /^\d{4}-\d{2}-\d{2}$/.test(d) &&
+        Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10)===d;
+      if(!valid(from)||!valid(to)||from>to) return res.status(400).json({error:'Invalid dates'});
+      const through=new Date(Date.parse(to)+86400000).toISOString();
+      return res.status(200).json(await campaignStats(sql,new Date(from).toISOString(),through));
+    }
     if(req.query.since) {
       const day=req.query.since;
       if(!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) ||

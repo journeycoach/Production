@@ -72,7 +72,8 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
     }
     function startTimer(draft) {
         if (practice || !window.yjcAnalyticsAllowed?.()) return;
-        analyticsAttempt = draft?.analyticsAttempt || crypto.randomUUID();
+        analyticsAttempt = draft?.analyticsAttempt || window.hcLandingId || crypto.randomUUID();
+        delete window.hcLandingId;
         if (!trackedAttempt()) { analyticsAttempt=null; return; }
         // A draft started before question tracking can't provide a complete timing history.
         if (!draft || draft.activity) {

@@ -121,6 +121,101 @@
     const saved=localStorage.getItem(launchKey);
     if(saved && saved<=since.max && /^\d{4}-\d{2}-\d{2}$/.test(saved)) since.value=saved;
   } catch {}
+  // Filter a landing cohort independently of the completion-date report below.
+  const from=get('from'), to=get('to'), selection=get('filter'), comparison=get('comparison');
+  const channels=['LinkedIn','Email',null];
+  const rate=(n,d)=>d ? (100*n/d).toFixed(1)+'%' : '—';
+  const measures=[
+    ['Page loads',r=>r.views],['Unique visitors',r=>r.visitors],
+    ['Started',r=>r.starts],['Completed',r=>r.completions],
+    ['Visitor → start',r=>rate(r.starts,r.visitors)],
+    ['Start → completion',r=>rate(r.completions,r.starts)],
+    ['Visitor → completion',r=>rate(r.completions,r.visitors)],
+    ['Abandoned',r=>r.abandoned],['Guide clicks',r=>r.guides],
+    ['Completion → guide',r=>rate(r.guides,r.completions)]
+  ];
+  const empty={visitors:0,views:0,starts:0,completions:0,abandoned:0,guides:0};
+  let groups=[], requestId=0, exportRows=[];
+  to.max=from.max=to.value=since.max;
+  from.min=to.min=new Date(today.getTime()-364*86400000).toISOString().slice(0,10);
+  from.value=since.value<from.min ? from.min : since.value;
+
+  function costs(totals){
+    for(const [i,name] of ['linkedin','email'].entries()){
+      const field=get(name+'-cost'), unit=get(name+'-unit');
+      field.value=unit.textContent='';
+      field.disabled=!totals?.[i]?.completions;
+      field.oninput=()=>{
+        unit.textContent=field.value && field.validity.valid
+          ? '$'+(field.valueAsNumber/totals[i].completions).toFixed(2)+' per completion' : '';
+      };
+    }
+  }
+  function compare(){
+    const campaign=selection.value==='*' ? null : selection.value;
+    const cohort=groups.filter(r=>r.campaign===campaign && r.content===null);
+    const totals=channels.map(channel=>cohort.find(r=>r.channel===channel)||{...empty,channel,campaign,content:null});
+    const links=groups.filter(r=>r.content!==null && (campaign===null || r.campaign===campaign));
+    costs(totals);
+    get('csv').disabled=!totals[2].visitors;
+    if(!totals[2].visitors){
+      comparison.textContent='No tagged visits for these dates. Use Create a campaign link below to get started.';
+      return;
+    }
+    exportRows=[...totals,...links];
+    const cards=totals.slice(0,2).map(r=>`<article>
+      <header>${r.channel}<strong>${rate(r.completions,r.visitors)}</strong></header>
+      <progress aria-label="${r.channel} visitor to completion" value="${r.completions}" max="${r.visitors||1}"></progress>
+      <small>${r.visitors ? r.completions+' of '+r.visitors+' visitors completed' : 'No tagged visitors'}</small>
+    </article>`).join('');
+    const rows=measures.map(([label,value])=>`<tr class="${label==='Visitor → completion'?'hc-key':''}"><th scope="row">${label}</th>${totals.map(r=>'<td>'+value(r)+'</td>').join('')}</tr>`).join('');
+    comparison.innerHTML=`<div class="hc-conversions">${cards}</div>
+      <div class="hc-scroll"><table aria-label="Campaign comparison"><thead><tr><th scope="col">Metric</th><th>LinkedIn</th><th>Email</th><th>Combined</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p>Page loads include reloads. Conversion rates count each browser once. Combined totals remove overlap between channels.</p>
+      <details><summary>Individual posts and emails (${links.length})</summary>
+        <div class="hc-scroll"><table aria-label="Links"><thead><tr><th>Campaign / link</th><th>Channel</th><th>Visitors</th><th>Started</th><th>Completed</th><th>Conversion</th></tr></thead>
+        <tbody>${links.map(r=>`<tr><th scope="row">${escape(r.campaign||'Unnamed')}<br>${escape(r.content||'Default link')}</th><td>${r.channel}</td><td>${r.visitors}</td><td>${r.starts}</td><td>${r.completions}</td><td>${rate(r.completions,r.visitors)}</td></tr>`).join('')}</tbody></table></div>
+      </details>`;
+  }
+
+  async function loadCampaigns(){
+    const id=++requestId;
+    costs();
+    get('csv').disabled=selection.disabled=true;
+    if(!from.validity.valid || !to.validity.valid || from.value>to.value){
+      comparison.textContent='Choose a valid range within the last 365 days.';return;
+    }
+    comparison.textContent='Loading campaign conversions…';
+    try{
+      const response=await adminFetch('/api/admin/contacts?type=leader-assessments&campaigns=1&from='+from.value+'&to='+to.value);
+      if(!response.ok)throw Error();
+      const result=await response.json();
+      if(id!==requestId)return;
+      if(!Array.isArray(result))throw Error();
+      groups=result;
+      const last=selection.value;
+      selection.replaceChildren(new Option('All campaigns','*'));
+      for(const row of groups.filter(r=>r.channel===null && r.campaign!==null)){
+        selection.add(new Option(row.campaign || 'Unnamed campaign',row.campaign));
+      }
+      if([...selection.options].some(o=>o.value===last))selection.value=last;
+      selection.disabled=false;
+      compare();
+    }catch{
+      if(id===requestId)comparison.textContent='Campaign data unavailable. Select Refresh to retry.';
+    }
+  }
+  from.onchange=to.onchange=get('reload').onclick=loadCampaigns;
+  selection.onchange=compare;
+  get('csv').onclick=()=>{
+    const data=[['From UTC','Through UTC','Campaign','Channel','Link',...measures.map(([name])=>name)],
+      ...exportRows.map(r=>[from.value,to.value,r.campaign??'All campaigns',r.channel??'Combined',
+        r.content===null?'All links':r.content||'Default link',...measures.map(([,value])=>value(r))])];
+    const csv=data.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+    a.download='campaigns-'+from.value+'-'+to.value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
   let launchRequest=0;
   async function renderLaunch() {
     const serial=++launchRequest, box=get('launch-data');
@@ -164,7 +259,7 @@
         ['Call link clicks',participants.filter(r=>r.clicked_at).length,'Tracked attempts'],
         ['Attributed bookings',participants.filter(r=>r.booked_at).length,'Tracked attempts']
       ])}
-      <div class="launch-tables">${table('Campaign performance',['Source / campaign','Completed','Clicks','Booked'],[...campaigns].map(([name,stats])=>'<tr><td>'+escape(name)+'</td>'+stats.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join(''))}
+      <div class="launch-tables">${table('Participant outcomes',['Source / campaign','Completed','Coaching clicks','Booked'],[...campaigns].map(([name,stats])=>'<tr><td>'+escape(name)+'</td>'+stats.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join(''))}
       ${table('Leadership focus',['Outcome','Count','Share'],[...outcomes].map(([key,n])=>'<tr><td>'+escape(labels[key])+'</td><td>'+n+'</td><td>'+rate(n,count)+'</td></tr>').join(''))}</div>`;
   }
   since.onchange=()=>{
@@ -187,10 +282,12 @@
     const url=new URL('https://www.journeycoach.co/leaders-hidden-ceiling.html');
     url.searchParams.set('utm_source',get('channel').value);
     url.searchParams.set('utm_medium',get('channel').value==='newsletter'?'email':'social');
-    url.searchParams.set('utm_campaign',get('campaign').value.trim()||'new_year_2027');
+    const tag=id=>get(id).value.trim().toLowerCase().replace(/[^a-z0-9_.-]+/g,'_').replace(/^[^a-z0-9]+/,'');
+    url.searchParams.set('utm_campaign',tag('campaign')||'new_year_2027');
+    if(tag('content'))url.searchParams.set('utm_content',tag('content'));
     get('promo').value=url.href;
   };
-  get('channel').onchange=get('campaign').oninput=trackLink;
+  get('channel').onchange=get('campaign').oninput=get('content').oninput=trackLink;
   get('promo').onclick=()=>get('promo').select();
   trackLink();
 
@@ -261,6 +358,7 @@
   };
   window.loadLeaderAssessments=get('refresh').onclick=async()=>{
     if(get('refresh').disabled)return;
+    loadCampaigns();
     get('refresh').disabled=true;
     performanceRows=undefined;funnel=undefined;rows=[];page=0;render();
     get('status').textContent='Loading completions…';

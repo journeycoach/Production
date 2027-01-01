@@ -1,3 +1,4 @@
+import {ensureCampaignFields, campaignStats, campaignLanding, recordLanding} from '../api/_hidden-ceiling-campaigns.js';
 import vm from 'node:vm';
 import {launchStats} from '../api/_hidden-ceiling-launch.js';
 // Local-only, no external database, CAPTCHA service or email provider.
@@ -18,8 +19,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const secret = crypto.randomBytes(32);
 const simulatedAttempts = new Map();
 if(local){
-  await local.db.exec("CREATE TABLE page_visits(page_key TEXT,path TEXT,visitor_key TEXT,visited_at TIMESTAMPTZ)");
-  await local.db.exec("INSERT INTO page_visits SELECT 'assessment','/leaders-hidden-ceiling.html', (n%34)::text, now()-n*interval '14 hours' FROM generate_series(1,50) n");
+  await local.db.exec("CREATE TABLE page_visits(page_key TEXT,path TEXT,visitor_key TEXT,visited_at TIMESTAMPTZ DEFAULT now())");
+  await ensureCampaignFields(local.sql);
+  await local.db.exec(`WITH attempts AS (
+    SELECT attempt,started_at,row_number() OVER(ORDER BY started_at DESC) AS n FROM leader_funnel
+  )
+  INSERT INTO page_visits(page_key,path,visitor_key,visited_at,hc_landing,hc_channel,hc_campaign,hc_content)
+  SELECT 'assessment','/leaders-hidden-ceiling.html', 'browser-'||CASE WHEN n=2 THEN 1 WHEN n>34 THEN n-30 ELSE n END,
+    coalesce(started_at - interval '2 minutes', now()-n*interval '5 hours'),
+    coalesce(attempt,gen_random_uuid()),CASE WHEN n%2=1 OR n>27 THEN 'LinkedIn' ELSE 'Email' END,
+    CASE WHEN n%7=0 THEN 'winter_series' ELSE 'new_year_2027' END,
+    CASE WHEN n%2=0 AND n<=27 THEN 'newsletter' WHEN n%3=0 THEN 'reflection' ELSE 'launch_post' END
+    FROM generate_series(1,50) AS series(n) LEFT JOIN attempts USING(n)`);
 }
 const json = (res, code, value) => { res.writeHead(code, {'Content-Type':'application/json','Cache-Control':'no-store'}); res.end(JSON.stringify(value)); };
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.pdf':'application/pdf', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
@@ -57,6 +68,16 @@ const examples = samples.map(sampleResult);
 const server = http.createServer(async (req,res) => {
   try {
     const url=new URL(req.url,'http://127.0.0.1');
+    if(local && url.pathname==='/preview-campaigns'){
+      const from=url.searchParams.get('from'), to=url.searchParams.get('to');
+      return json(res,200,await campaignStats(local.sql,new Date(from).toISOString(),new Date(Date.parse(to)+86400000).toISOString()));
+    }
+    if(local && url.pathname==='/api/content' && url.searchParams.get('type')==='page-visit'){
+      let raw=''; for await(const chunk of req){raw+=chunk;if(raw.length>4096)return json(res,413,{});}
+      const body=JSON.parse(raw), landing=campaignLanding(body);
+      if(landing && body.visitorKey)await recordLanding(local.sql,body.visitorKey,landing);
+      return json(res,200,{});
+    }
     if(local && url.pathname==='/preview-launch') return json(res,200,await launchStats(local.sql,new Date(url.searchParams.get('since')).toISOString()));
     if (url.pathname==='/preview-activity' && local) return json(res,200,await local.report());
     if(url.pathname==='/review'){
@@ -144,9 +165,10 @@ const server = http.createServer(async (req,res) => {
             if(b.operation==='test')r.is_test=b.test;else r.email_status='sent';
             return {ok:true,json:async()=>({simulated:true})};
           }
+          if(url.includes('&campaigns=1'))return fetch('/preview-campaigns?'+url.split('?')[1]);
           if(url.includes('&since='))return fetch('/preview-launch?since='+url.split('&since=')[1]);
           return {ok:true,json:async()=>({rows:demoRows,funnel:${JSON.stringify(funnel)},...${local ? "await (await fetch('/preview-activity')).json()" : '{}'}})};};
-        ${await read('js/leader-assessments.js')}
+        ${(await read('js/leader-assessments.js')).replace('https://www.journeycoach.co/leaders-hidden-ceiling.html','http://127.0.0.1:'+port+'/leaders-hidden-ceiling.html')}
         window.loadLeaderAssessments();</script>`;
       res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
       return res.end(admin);
@@ -206,7 +228,7 @@ const server = http.createServer(async (req,res) => {
       data=data.toString().replace(/<link[^>]+rel="preconnect"[^>]*>/g,'')
         .replace('<head>',`<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'">`)
         .replace('</head>',`<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(a && a.origin!==location.origin){e.preventDefault();alert('External links are off in this local review.')}} ,true)</script></head>`)
-        .replace(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com[^"]+"[^>]*><\/script>/g,'').replace(/<script[^>]+src="js\/(?:visit-tracker)\.js[^"]*"[^>]*><\/script>/g,'').replace('</head>',(url.searchParams.get('demo')==='check'?'':stub)+'</head>').replace('</body>',(retryDemo ? banner.replace('Local review only.', 'Retry demo · The first submission will simulate a lost confirmation. Select Try again.') : banner)+'</body>');
+        .replace(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com[^"]+"[^>]*><\/script>/g,'').replace(/<script[^>]+src="js\/(?:visit-tracker)\.js[^"]*"[^>]*><\/script>/g,local?'$&':'').replace('</head>',(url.searchParams.get('demo')==='check'?'':stub)+'</head>').replace('</body>',(retryDemo ? banner.replace('Local review only.', 'Retry demo · The first submission will simulate a lost confirmation. Select Try again.') : banner)+'</body>');
     }
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
   }catch{json(res,404,{error:'Not found'});}

@@ -4,6 +4,12 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2027-01-01 · Codex, Hidden Ceiling campaign report release
+
+- Approved for GitHub and production deployment. The existing migration runner adds the campaign fields on first use. Additive page_visits fields join consented tagged arrivals to anonymous activity by UUID. No participant join or historical backfill.
+- Run tests/hidden-ceiling-preview.mjs with HC_PREVIEW_PGLITE set to the PGlite module and HC_PREVIEW_PORT=8848. Open /admin-review for fictional data and a local link generator. Production URLs retain linkedin/social and newsletter/email. Optional utm_content distinguishes posts.
+- Review campaign totals by arrival date separately from participant coaching actions by completion date. Local PGlite campaign, launch, route, scoring, activity, admin and theme checks passed.
+
 ## 2027-01-01 · Codex, Hidden Ceiling ranking controls
 
 - Approved production release. Deploy this commit with Vercel. The assessment uses self-hosted Nunito Sans, nine progress segments and Most / Neutral / Least. Selecting two fills the third. Completed rankings still use most and least, preserving scoring and existing records.

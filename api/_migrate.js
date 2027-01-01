@@ -1,3 +1,4 @@
+import { ensureCampaignFields } from './_hidden-ceiling-campaigns.js';
 import { sql } from './_db.js';
 
 let migrated = false;
@@ -345,6 +346,7 @@ export async function runMigrations() {
     )
   `;
   await sql`ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS visitor_key TEXT`;
+  await ensureCampaignFields(sql);
   await sql`CREATE INDEX IF NOT EXISTS idx_page_visits_page_key_visited_at ON page_visits (page_key, visited_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_page_visits_visited_at ON page_visits (visited_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_page_visits_visitor_key ON page_visits (visitor_key)`;

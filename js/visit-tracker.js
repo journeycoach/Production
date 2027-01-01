@@ -22,7 +22,20 @@
     if (tracked || !window.yjcAnalyticsAllowed?.()) return;
     tracked = true;
 
+    const tags = {};
+    const params = new URLSearchParams(location.search);
+    if (pageKey === 'assessment' && location.pathname === '/leaders-hidden-ceiling.html'
+        && !params.has('preview') && !params.has('practice') && window.crypto?.randomUUID
+        && /^(linkedin|newsletter|email)$/i.test(params.get('utm_source') || '')) {
+      tags.analyticsConsent = true;
+      tags.source = params.get('utm_source');
+      tags.campaign = params.get('utm_campaign');
+      tags.content = params.get('utm_content');
+      tags.landing = crypto.randomUUID();
+      window.hcLandingId = tags.landing;
+    }
     const payload = JSON.stringify({
+      ...tags,
       pageKey,
       path: window.location.pathname,
       visitorKey: getVisitorKey(),

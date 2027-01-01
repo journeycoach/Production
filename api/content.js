@@ -1,4 +1,5 @@
 import { upgradeConfig, validateConfig } from '../js/leadership-lens-core.js';
+import { ensureCampaignFields, campaignLanding, recordLanding } from './_hidden-ceiling-campaigns.js';
 import { sql } from './_db.js';
 import { runMigrations } from './_migrate.js';
 import xss from 'xss';
@@ -105,6 +106,12 @@ async function handlePageVisit(req, res) {
   if (!allowed.length) return res.status(429).end();
   await sql`DELETE FROM page_visit_limits WHERE hour < NOW() - INTERVAL '1 day'`;
   await sql`DELETE FROM page_visits WHERE visited_at < NOW() - INTERVAL '365 days'`;
+  const landing = campaignLanding(body);
+  const visitor = normalizeVisitorKey(body.visitorKey);
+  if (landing && visitor) {
+    await recordLanding(sql,visitor,landing);
+    return res.status(204).end();
+  }
   await sql`
     INSERT INTO page_visits (page_key, path, visitor_key)
     VALUES (${pageKey}, ${normalizeTrackedPath(body.path)}, ${normalizeVisitorKey(body.visitorKey)})
@@ -133,6 +140,7 @@ async function ensurePageVisitsTable() {
     )
   `;
   await sql`ALTER TABLE page_visits ADD COLUMN IF NOT EXISTS visitor_key TEXT`;
+  await ensureCampaignFields(sql);
   await sql`CREATE INDEX IF NOT EXISTS idx_page_visits_page_key_visited_at ON page_visits (page_key, visited_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_page_visits_visited_at ON page_visits (visited_at DESC)`;
   await sql`CREATE INDEX IF NOT EXISTS idx_page_visits_visitor_key ON page_visits (visitor_key)`;
