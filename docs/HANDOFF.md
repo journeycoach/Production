@@ -4,6 +4,10 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2027-01-01 · Codex, Getting Started correction
+
+- Matched the Neutral sentence and blue label to the Most and Least rows. Cache versions CSS 5 and JS 32. Production follow-up to 8436a2f. No scoring or data changes.
+
 ## 2027-01-01 · Codex, Hidden Ceiling Neutral terminology
 
 - Approved release for GitHub and Vercel. Updated rank labels in results, shared email renderer, all 15 PDFs, admin reports and CSV. Added a blue Neutral instruction to Getting Started.

@@ -216,7 +216,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=20'
                     <strong>How to complete your assessment</strong>
                     <p>For each of the nine situations, read all three responses. Think about your first reaction. There are no right or wrong answers.</p>
                     <p><b>Most</b> feels most like you.</p>
-                    <p class="hc-neutral-instruction">Choose <b>Neutral</b> for the response that falls between Most and Least, even if all three sound like you.</p>
+                    <p><b class="neutral">Neutral</b> feels somewhere in between.</p>
                     <p><b class="red">Least</b> feels least like you.</p>
                     <p>Choose a different rank for each response. Once you choose two, we’ll fill in the third. You can change your choices before continuing.</p>
                 </div>
