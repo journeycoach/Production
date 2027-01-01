@@ -4,6 +4,10 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2027-01-01 · Codex, New Year campaign links
+
+- Added permanent LinkedIn and email URLs above Campaign conversions in Assessments, with copy buttons and manual selection fallback. The saved production URLs stay independent of the editable generator. Release via GitHub and Vercel. No database changes.
+
 ## 2027-01-01 · Codex, Hidden Ceiling campaign report release
 
 - Approved for GitHub and production deployment. The existing migration runner adds the campaign fields on first use. Additive page_visits fields join consented tagged arrivals to anonymous activity by UUID. No participant join or historical backfill.

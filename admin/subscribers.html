@@ -12,6 +12,15 @@
     a.page-tab, #subscriber-tools .page-tab { cursor:pointer; line-height:1.3; text-decoration:none; }
     .page-tab:hover { border-color: var(--admin-accent); color: var(--admin-text); }
     .page-tab.is-active { background: var(--admin-accent); color: var(--admin-bg); border-color: var(--admin-accent); }
+    #lhc-links {margin:16px 0;padding:16px;border-radius:10px;background:var(--admin-card-bg-soft);scroll-margin-top:90px}
+    #lhc-links h3 {margin:0;font-size:1rem}
+    .hc-saved-link {display:grid;grid-template-columns:5rem minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:12px}
+    .hc-saved-link span {overflow-wrap:anywhere;user-select:all;font-size:.88rem;line-height:1.5;color:var(--admin-text)}
+    #lhc-copy-status:not(:empty) {display:block;margin-top:10px;color:var(--admin-accent)}
+    @media(max-width:680px){
+      .hc-saved-link {grid-template-columns:1fr auto;gap:6px}
+      .hc-saved-link span {grid-column:1/-1;grid-row:2}
+    }
     #lhc-campaigns {border:1px solid var(--admin-border);padding:clamp(12px,2vw,24px);border-radius:12px;margin-top:20px;min-width:0}
     #lhc-campaigns h3 {margin:0 auto 0 0;font-size:1.2rem}
     #lhc-campaigns p,#lhc-campaigns small {font-size:.88rem;line-height:1.5;color:var(--admin-muted)}
@@ -345,6 +354,20 @@
 
       <section class="page-tab-panel card is-active" data-panel="leader-assessments">
         <h2>Leader’s Hidden Ceiling</h2>
+        <div id="lhc-links">
+          <h3>New Year 2027 campaign links</h3>
+          <div class="hc-saved-link">
+            <strong>LinkedIn</strong>
+            <span id="lhc-linkedin-url">https://www.journeycoach.co/leaders-hidden-ceiling.html?utm_source=linkedin&amp;utm_medium=social&amp;utm_campaign=new_year_2027</span>
+            <button type="button" class="btn btn-secondary" data-copy-link="linkedin" aria-label="Copy LinkedIn link">Copy link</button>
+          </div>
+          <div class="hc-saved-link">
+            <strong>Email</strong>
+            <span id="lhc-email-url">https://www.journeycoach.co/leaders-hidden-ceiling.html?utm_source=newsletter&amp;utm_medium=email&amp;utm_campaign=new_year_2027</span>
+            <button type="button" class="btn btn-secondary" data-copy-link="email" aria-label="Copy email link">Copy link</button>
+          </div>
+          <output id="lhc-copy-status" role="status"></output>
+        </div>
         <div id="lhc-campaigns">
           <div class="launch-controls">
             <h3>Campaign conversions</h3>
@@ -1269,7 +1292,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
   <script src="js/admin.js?v=theme-4"></script>
-  <script src="js/leader-assessments.js?v=11"></script>
+  <script src="js/leader-assessments.js?v=12"></script>
   <script>
     requireAdminAuth();
 

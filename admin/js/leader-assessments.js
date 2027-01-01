@@ -278,6 +278,24 @@
     }catch(e){note.textContent=e.message||'Check unavailable.'}
     finally{get('domain').disabled=false}
   };
+  for(const button of panel.querySelectorAll('[data-copy-link]')){
+    button.onclick=async()=>{
+      const link=get(button.dataset.copyLink+'-url');
+      const status=get('copy-status');
+      status.textContent='';
+      try{
+        await navigator.clipboard.writeText(link.textContent);
+        status.textContent=(button.dataset.copyLink==='linkedin'?'LinkedIn':'Email')+' link copied.';
+      }catch{
+        const range=document.createRange();
+        range.selectNodeContents(link);
+        const selection=window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent='Link selected. Use Copy on your device.';
+      }
+    };
+  }
   const trackLink=()=>{
     const url=new URL('https://www.journeycoach.co/leaders-hidden-ceiling.html');
     url.searchParams.set('utm_source',get('channel').value);
