@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="js/gtm.js?v=2" defer></script>
+    <script src="js/gtm.js?v=3" defer></script>
     <title>Executive Leadership Coaching | Elevate Your Impact</title>
     <meta name="description"
         content="Premium executive coaching for high-impact leaders. Unlock your potential and drive organizational success.">
@@ -171,7 +171,7 @@
 
     <!-- Styles -->
     <link rel="stylesheet" href="css/variables.css?v=11">
-    <link rel="stylesheet" href="css/style.css?v=17">
+    <link rel="stylesheet" href="css/style.css?v=18">
     <link rel="stylesheet" href="css/responsive.css?v=14">
 
     <!-- Favicon -->
@@ -216,26 +216,18 @@
             100% { box-shadow: 0 4px 20px rgba(199,169,107,0.35), 0 0 0 0 rgba(199,169,107,0); }
         }
         @media (max-width: 640px) {
-            /* The rounded assessment link is the only mobile hero action. */
-            #hero .hero-btns { display: none; }
+            /* Use just one rounded link in the mobile reading order. */
+            #hc-float-btn { display:none }
+            #hero { height:auto; min-height:100svh; padding-bottom:28px }
+            #hero .hero-btns .btn-primary {
+                border-radius:999px; padding:14px 18px; line-height:1.45; font-size:0.85rem;
+                letter-spacing:0.03em; width:min(100%,380px); color:#152825; background:#d5ad6e;
+            }
             @media (max-height: 640px) {
                 #hero .hero-content h1 { font-size: clamp(1.6rem, 5.5vh, 2.2rem); }
                 #hero .hero-content p { font-size: clamp(1rem, 3.4vh, 1.35rem); }
             }
-            #hc-float-btn {
-                top: auto;
-                bottom: 24px; width: min(94vw, 380px); box-sizing:border-box; justify-content:center; text-align:center;
-                right: 50%;
-                transform: translateX(50%);
-                font-size: 0.85rem;
-                padding: 0.8rem 1.75rem;
-            }
-            #hc-float-btn:hover { transform: translateX(50%) translateY(-2px); }
-            #hc-float-btn.hc-hidden {
-                opacity: 0;
-                pointer-events: none;
-                transform: translateX(50%) translateY(12px);
-            }
+
         }
     </style>
 
@@ -972,12 +964,12 @@
         </div>
     </footer>
 
-    <script src="js/attribution.js?v=2" defer></script>
+    <script src="js/attribution.js?v=3" defer></script>
     <script src="js/site-styles.js?v=3" defer></script>
     <script src="js/nav.js?v=12" defer></script>
     <script src="js/visit-tracker.js?v=4" defer></script>
     <script src="js/main.js?v=7" defer></script>
-    <script src="js/home-page.js?v=2" defer></script>
+    <script src="js/home-page.js?v=3" defer></script>
     <script type="module" src="js/leadership-lens-contact-prefill.js?v=3"></script>
 </body>
 

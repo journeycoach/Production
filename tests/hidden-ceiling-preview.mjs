@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import {launchStats} from '../api/_hidden-ceiling-launch.js';
 // Local-only, no external database, CAPTCHA service or email provider.
 // Set HC_PREVIEW_PGLITE to a local @electric-sql/pglite module to enable interactive metrics.
 import {seededActivity} from './hidden-ceiling-activity-preview.mjs';
@@ -16,6 +17,10 @@ import crypto from 'node:crypto';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const secret = crypto.randomBytes(32);
 const simulatedAttempts = new Map();
+if(local){
+  await local.db.exec("CREATE TABLE page_visits(page_key TEXT,path TEXT,visitor_key TEXT,visited_at TIMESTAMPTZ)");
+  await local.db.exec("INSERT INTO page_visits SELECT 'assessment','/leaders-hidden-ceiling.html', (n%34)::text, now()-n*interval '14 hours' FROM generate_series(1,50) n");
+}
 const json = (res, code, value) => { res.writeHead(code, {'Content-Type':'application/json','Cache-Control':'no-store'}); res.end(JSON.stringify(value)); };
 const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.woff2':'font/woff2', '.pdf':'application/pdf', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
 // Fixed fictional rankings let reviewers compare different patterns with identical totals.
@@ -52,6 +57,7 @@ const examples = samples.map(sampleResult);
 const server = http.createServer(async (req,res) => {
   try {
     const url=new URL(req.url,'http://127.0.0.1');
+    if(local && url.pathname==='/preview-launch') return json(res,200,await launchStats(local.sql,new Date(url.searchParams.get('since')).toISOString()));
     if (url.pathname==='/preview-activity' && local) return json(res,200,await local.report());
     if(url.pathname==='/review'){
       res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
@@ -60,8 +66,9 @@ const server = http.createServer(async (req,res) => {
       <header>Local review · No email sent<select id="outcome" aria-label="Example">${samples.map(([label])=>'<option>'+label+'</option>').join('')}</select>
       <select id="mode" aria-label="Format"><option>Results</option><option>Email</option><option>PDF guide</option></select>
       <a href="/leaders-hidden-ceiling.html" target="_blank">Try all nine questions ↗</a><a href="/admin-review" target="_blank">Admin report ↗</a>
+      <a href="/" target="_blank">Homepage</a><a href="/assets/images/hidden-ceiling-share.jpg" target="_blank">Social graphic ↗</a>
       <a href="/reporting" target="_blank">Reporting ↗</a><a href="/results.html?tok=expired&amp;v=2" target="_blank">Link recovery ↗</a>
-      <a href="/leaders-hidden-ceiling.html?demo=retry" target="_blank">Retry demo ↗</a></header>
+      <a href="/leaders-hidden-ceiling.html?demo=check" target="_blank">Security check demo ↗</a><a href="/leaders-hidden-ceiling.html?demo=retry" target="_blank">Retry demo ↗</a></header>
       <iframe title="Assessment preview"></iframe><script>
         const view=document.querySelector('iframe'), choice=document.querySelector('#outcome'), format=document.querySelector('#mode');
         function render(){view.src='/sample?i='+choice.selectedIndex+'&mode='+format.selectedIndex}
@@ -75,7 +82,7 @@ const server = http.createServer(async (req,res) => {
       if(!result)return json(res,404,{error:'Invalid example'});
       if(mode==='1'){
         res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
-        return res.end(buildResultEmail('Alex',result,'#preview').replaceAll('https://www.journeycoach.co/','/').replace('href="#preview"','aria-disabled="true"'));
+        return res.end(buildResultEmail('Alex',result,'#preview',sealResult(result,secret)).replaceAll('https://www.journeycoach.co/','/').replace('href="#preview"','aria-disabled="true"'));
       }
       res.writeHead(302,{Location:mode==='2'?resultView(result).guides[0].url:'/results.html?v=2&tok='+sealResult(result,secret),'Cache-Control':'no-store'});
       return res.end();
@@ -92,6 +99,15 @@ const server = http.createServer(async (req,res) => {
         });
         return {name:'Example '+(i+1),email:'example'+i+'@example.invalid',completed_at:new Date(Date.now()-i*3600000),
           result,result_center:result.center,responses,source:'Local preview',attribution:{},email_status:'Simulated'};
+      });
+      rows.forEach((r,i)=>{
+        const channel=['linkedin','newsletter','facebook'][i%3];
+        Object.assign(r,{id:crypto.randomUUID(),is_test:i===11,
+          completed_at:new Date(Date.now()-i*86400000),
+          clicked_at:i%3===0?new Date():null,booked_at:i===3?new Date():null,
+          attribution:{firstSource:channel,source:channel,referralSource:'journeycoach.co',campaignSource:channel,utmCampaign:'new_year_2027'},
+          email_status:i===1?'bounced':i===2?'failed':i===5?'sent':'delivered',
+          delivery_note:i===1?'Example only · mailbox unavailable':null});
       });
       const original=rows[10], scores=original.result.mostScores;
       const legacy={version:'hc-2',scores,leastScores:original.result.leastScores,center:describeProfile(scores).center};
@@ -120,7 +136,16 @@ const server = http.createServer(async (req,res) => {
         ${html.match(/<style>[^]*?<\/style>/)[0]}
         <main style="max-width:1380px;margin:auto;padding:16px"><p>Local preview · Fictional records · <a href="/review">View results</a> · <a href="/leaders-hidden-ceiling.html" target="_blank">Try the assessment</a></p>
         ${html.slice(start,html.indexOf('</section>',start)+10)}</main>
-        <script>const adminFetch=async()=>({ok:true,json:async()=>({rows:${JSON.stringify(rows)},funnel:${JSON.stringify(funnel)},...${local ? "await (await fetch('/preview-activity')).json()" : '{}'}})});
+        <script>const demoRows=${JSON.stringify(rows)};
+        const adminFetch=async(url,options={})=>{
+          if(options.method==='POST'){
+            const b=JSON.parse(options.body),r=demoRows.find(row=>row.id===b.id);
+            if(b.operation==='domain')return {ok:true,json:async()=>({simulated:true,domain:'No provider contacted',records:['SPF unverified','DKIM unverified']})};
+            if(b.operation==='test')r.is_test=b.test;else r.email_status='sent';
+            return {ok:true,json:async()=>({simulated:true})};
+          }
+          if(url.includes('&since='))return fetch('/preview-launch?since='+url.split('&since=')[1]);
+          return {ok:true,json:async()=>({rows:demoRows,funnel:${JSON.stringify(funnel)},...${local ? "await (await fetch('/preview-activity')).json()" : '{}'}})};};
         ${await read('js/leader-assessments.js')}
         window.loadLeaderAssessments();</script>`;
       res.writeHead(200,{'Content-Type':mime['.html'],'Cache-Control':'no-store'});
@@ -167,20 +192,12 @@ const server = http.createServer(async (req,res) => {
     if(!/^\/(?:Hidden-Ceiling\.html|leaders-hidden-ceiling\.html|leadership-center-assessment\.html|index\.html|privacy\.html|results\.html|favicon\.ico|(?:js|css|assets)\/[\w./-]+)$/.test(name)||name.split('/').includes('..'))return json(res,404,{error:'Not found'});
     const file=path.join(root,name);
     let data=await fs.readFile(file);
+    if(name==='/js/gtm.js')data=data.toString().replace('if (granted) loadGoogleTag();','');
     if(name.endsWith('.html')){
       const banner='<div style="pointer-events:none;background:#263444;color:white;text-align:center;padding:8px;z-index:99999;font:14px sans-serif">Local review only. Use fictional details. Progress stays in this browser. No email is sent.</div>';
       const stub='<script>window.turnstile={render(s,o){window.__previewCaptcha=o; o.callback("local-review");return 1;},reset(){window.__previewCaptcha?.callback("local-review");}};</script>';
-      if(local && name==='/leaders-hidden-ceiling.html') data=data.toString().replace('</body>',`
-      <script>
-        window.yjcAnalyticsAllowed=()=>localStorage.getItem('yjc_analytics_consent')==='granted';
-        const demo=document.createElement('div');
-        demo.style='margin:16px 0;padding:12px 16px;background:#e8f1ec;color:#21483e;border-radius:8px;font-size:14px';
-        function choice(){
-          demo.innerHTML='Local preview · '+(window.yjcAnalyticsAllowed()?'Question activity enabled.':'Allow anonymous question activity for this preview?')+' <button type="button" style="color:#164737;text-decoration:underline;padding:6px">'+(window.yjcAnalyticsAllowed()?'Disable':'Allow')+'</button>';
-          demo.querySelector('button').onclick=()=>{localStorage.setItem('yjc_analytics_consent',window.yjcAnalyticsAllowed()?'denied':'granted');window.dispatchEvent(new Event('yjc-consent-change'));choice()};
-        }
-        choice();document.querySelector('#hc-assessment-form').before(demo);
-      </script></body>`);
+      if(url.searchParams.get('demo')==='check') data=data.toString().replace('</head>',`<script>window.turnstile={render(s,o){window._demo=o;setTimeout(()=>o['error-callback'](),250);return 1},reset(){window._demo?.callback('demo')}}</script></head>`);
+      if(name==='/index.html'||name==='/leaders-hidden-ceiling.html')data=data.toString().replace('<head>',`<head><script>if(new URLSearchParams(location.search).has('firstvisit'))localStorage.removeItem('yjc_analytics_consent')</script>`);
       const retryDemo = name==='/leaders-hidden-ceiling.html' && url.searchParams.get('demo')==='retry';
       if(retryDemo) data=data.toString().replace('</head>',`<script>
         const originalFetch=window.fetch;
@@ -189,7 +206,7 @@ const server = http.createServer(async (req,res) => {
       data=data.toString().replace(/<link[^>]+rel="preconnect"[^>]*>/g,'')
         .replace('<head>',`<head><meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'">`)
         .replace('</head>',`<script>document.addEventListener('click',e=>{const a=e.target.closest('a');if(a && a.origin!==location.origin){e.preventDefault();alert('External links are off in this local review.')}} ,true)</script></head>`)
-        .replace(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com[^"]+"[^>]*><\/script>/g,'').replace(/<script[^>]+src="js\/(?:gtm|visit-tracker)\.js[^"]*"[^>]*><\/script>/g,'').replace('</head>',stub+'</head>').replace('</body>',(retryDemo ? banner.replace('Local review only.', 'Retry demo · The first submission will simulate a lost confirmation. Select Try again.') : banner)+'</body>');
+        .replace(/<script[^>]+src="https:\/\/challenges\.cloudflare\.com[^"]+"[^>]*><\/script>/g,'').replace(/<script[^>]+src="js\/(?:visit-tracker)\.js[^"]*"[^>]*><\/script>/g,'').replace('</head>',(url.searchParams.get('demo')==='check'?'':stub)+'</head>').replace('</body>',(retryDemo ? banner.replace('Local review only.', 'Retry demo · The first submission will simulate a lost confirmation. Select Try again.') : banner)+'</body>');
     }
     res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
   }catch{json(res,404,{error:'Not found'});}

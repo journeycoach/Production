@@ -1,5 +1,7 @@
 // Consent-aware Google Analytics loader and privacy controls.
 (function () {
+    if (location.pathname.endsWith('/leaders-hidden-ceiling.html') &&
+        new URLSearchParams(location.search).get('practice') === '1') return;
     const GA_ID = 'G-ZM9X6CN8YK';
     const STORAGE_KEY = 'yjc_analytics_consent';
     let googleTagLoaded = false;
@@ -76,7 +78,7 @@
             <div class="consent-banner__content">
                 <div>
                     <h2>Your privacy choices</h2>
-                    <p>We use optional analytics to understand how visitors use this site. You can accept or decline; the site works either way. <a href="/privacy.html">Privacy policy</a></p>
+                    <p>Analytics are optional. You can use the site either way. <a href="/privacy.html">Privacy policy</a></p>
                 </div>
                 <div class="consent-banner__actions">
                     <button type="button" class="consent-button consent-button--secondary" data-consent="denied">Decline analytics</button>
@@ -87,7 +89,9 @@
         banner.querySelectorAll('[data-consent]').forEach(button => {
             button.addEventListener('click', () => saveChoice(button.dataset.consent));
         });
-        document.body.appendChild(banner);
+        const main = document.querySelector('main');
+        if (main && document.documentElement.dataset.trackPage) main.before(banner);
+        else document.body.appendChild(banner);
         if (force) banner.querySelector('[data-consent="granted"]')?.focus();
     }
 

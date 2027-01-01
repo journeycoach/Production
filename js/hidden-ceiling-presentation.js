@@ -265,7 +265,7 @@ export function sectionsHtml(view) {
 }
 
 // Inline styles and presentation tables keep the message usable without web fonts or external images.
-export function buildResultEmail(name, result, calendlyUrl = '') {
+export function buildResultEmail(name, result, calendlyUrl = '', resultToken = '') {
   const v = resultView(result), e = escapeHtml;
   const [focus, subtitle] = v.focus.title.split(' · ');
   const serif = 'Georgia,Times New Roman,serif';
@@ -309,6 +309,8 @@ export function buildResultEmail(name, result, calendlyUrl = '') {
       <h1 style="margin:8px 0;font:bold 36px/1.15 ${serif};color:#143c35">${e(focus)}</h1>
       <p style="margin:0 0 15px;font:italic 22px/1.35 ${serif};color:#406056">${e(subtitle)}</p>
       <p style="margin:0">${e(v.focus.detail)}</p>
+      ${resultToken ? `${button('https://www.journeycoach.co/results.html?v=2&tok='+encodeURIComponent(resultToken),'View My Full Results','#143c35','#ffffff')}
+      <p style="font-size:14px;margin:10px 0 16px">This private link works for 30 days. Anyone with this link can see your results. Please keep it confidential.</p>` : ''}
       ${button('https://www.journeycoach.co'+guide.url,'Download your guide (PDF) ↓','#1b5146','#ffffff')}
     </td></tr>
     <tr><td style="padding:24px 6%;${body}">

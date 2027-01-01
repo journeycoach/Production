@@ -731,6 +731,10 @@ export async function runMigrations() {
       clicked_at TIMESTAMPTZ, booked_at TIMESTAMPTZ
     )`;
   await sql`CREATE INDEX IF NOT EXISTS leader_assessments_completed ON leader_assessments (completed_at DESC, id DESC)`;
+  await sql`ALTER TABLE leader_assessments ADD COLUMN IF NOT EXISTS is_test BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS resend_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS prior_message_ids TEXT[] NOT NULL DEFAULT '{}',
+    ADD COLUMN IF NOT EXISTS delivery_note TEXT`;
   // Earlier completions retain NULL. This key is never exposed to scheduling links.
   await sql`ALTER TABLE leader_assessments ADD COLUMN IF NOT EXISTS submission_id UUID`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS leader_submission_id ON leader_assessments(submission_id)`;

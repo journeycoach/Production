@@ -39,7 +39,13 @@
 
   function detail(r) {
     const {order,pressure} = r.report;
-    return `${pressure ? '<h4>'+escape(pressure.title)+'</h4><p>'+escape(pressure.text)+'</p>' : ''}
+    return `<div class="launch-controls">
+      <button type="button" class="btn btn-secondary" data-operation="test" data-id="${escape(r.id)}">${r.is_test?'Restore as participant':'Mark as test'}</button>
+      ${!r.is_test && ['failed','sent','delivered','opened','clicked'].includes(r.email_status)?`<button type="button" class="btn btn-primary" data-operation="resend" data-id="${escape(r.id)}">Resend results email</button>`:''}
+      </div>
+      ${issues.includes(r.email_status)?`<p><strong>Delivery issue</strong> · ${escape(r.delivery_note||'No reason recorded. Check the provider log before retrying.')}<br>Message ID · ${escape(r.message_id||'Unavailable')}</p>`:''}
+      <p>First source · ${escape(r.attribution.firstSource||'Unknown')} · Campaign source · ${escape(r.attribution.campaignSource||'Unknown')} · Referring site · ${escape(r.attribution.referralSource||'Unknown')}</p>
+      ${pressure ? '<h4>'+escape(pressure.title)+'</h4><p>'+escape(pressure.text)+'</p>' : ''}
       <table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th></tr></thead>
       <tbody>${order.map(k=>`<tr><th>${labels[k]}</th>${counts(r,k).map(n=>'<td>'+n+'</td>').join('')}</tr>`).join('')}</tbody></table>
       ${r.result.mostScores ? '<h4>Section points · '+order.map(k=>labels[k]).join(' / ')+'</h4>'+sections.map((title,i)=>title+' · '+order.map(k=>sectionPoints(r,i)[centers.indexOf(k)]).join(' / ')).join('<br>') : ''}
@@ -105,11 +111,96 @@
   }
   get('days').onchange=renderActivity;
 
+  const issues=['failed','bounced','complained','suppressed','delayed','delivery_delayed'];
+  const launchKey='hc-launch-date';
+  const since=get('since');
+  const today=new Date();
+  since.max=today.toISOString().slice(0,10);
+  since.value=new Date(today.getTime()-29*86400000).toISOString().slice(0,10);
+  try {
+    const saved=localStorage.getItem(launchKey);
+    if(saved && saved<=since.max && /^\d{4}-\d{2}-\d{2}$/.test(saved)) since.value=saved;
+  } catch {}
+  let launchRequest=0;
+  async function renderLaunch() {
+    const serial=++launchRequest, box=get('launch-data');
+    if(!since.value || !since.validity.valid){box.textContent='Choose a valid start date.';return;}
+    box.textContent='Loading launch activity…';
+    const participants=rows.filter(r=>!r.is_test && Date.parse(r.completed_at)>=Date.parse(since.value));
+    const count=participants.length;
+    const limited = Date.parse(since.value)<Date.now()-365*86400000;
+    const campaigns=new Map(),outcomes=new Map();
+    for(const r of participants){
+      const a=r.attribution, name=[a.campaignSource || a.source,a.utmCampaign].filter(Boolean).join(' · ') || 'Unknown';
+      const bucket=campaigns.get(name)||[0,0,0];
+      bucket[0]++;if(r.clicked_at)bucket[1]++;if(r.booked_at)bucket[2]++;
+      campaigns.set(name,bucket);
+      outcomes.set(r.result_center,(outcomes.get(r.result_center)||0)+1);
+    }
+    const delivered=participants.filter(r=>['delivered','opened','clicked'].includes(r.email_status)).length;
+    const rate=(a,b)=>b ? Math.round(1000*a/b)/10+'%' : '—';
+    const metrics=items=>'<div class="launch-metrics">'+items.map(([k,v,h])=>`<div>${k}<strong>${v}</strong><small>${h}</small></div>`).join('')+'</div>';
+    const table=(heading,headers,body)=>`<div><h4>${heading}</h4><div style="overflow:auto"><table><thead><tr>${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${body||'<tr><td colspan="'+headers.length+'">No completions in this period.</td></tr>'}</tbody></table></div></div>`;
+    let tracked='Visit and start counts unavailable. Refresh to retry.';
+    try {
+      const response=await adminFetch('/api/admin/contacts?type=leader-assessments&since='+since.value);
+      if(!response.ok)throw Error();
+      const {visits,activity}=await response.json();
+      const sum=k=>activity.reduce((n,r)=>n+Number(r[k]),0);
+      const starts=sum('starts'),finished=sum('completions'),clicks=sum('downloads');
+      tracked=limited ? 'Activity is retained for up to 365 days. Select a more recent start date to compare visits with attempts.' : metrics([
+        ['Visitors',visits.visitors,visits.views+' assessment page views'],
+        ['Start rate',rate(starts,visits.views),starts+' starts per '+visits.views+' views'],
+        ['Completion rate',rate(finished,starts),finished+' of '+starts+' starts'],
+        ['Guide clicks',rate(clicks,finished),clicks+' from results pages']
+      ]);
+    } catch {}
+    if(serial!==launchRequest)return;
+    box.innerHTML=`<h4>Consented activity</h4>${tracked}
+      <p>Starts and clicks count attempts. Visitors count distinct browsers. Anonymous activity is separate from participant records. Marking a record as a test cannot remove its anonymous activity. Use practice mode for testing.</p>
+      <h4>Participant results · Tests excluded</h4>${metrics([
+        ['Completions',count,'Includes retakes'],
+        ['Delivery confirmed',rate(delivered,count),delivered+' confirmed · '+participants.filter(r=>issues.includes(r.email_status)).length+' issues'],
+        ['Call link clicks',participants.filter(r=>r.clicked_at).length,'Tracked attempts'],
+        ['Attributed bookings',participants.filter(r=>r.booked_at).length,'Tracked attempts']
+      ])}
+      <div class="launch-tables">${table('Campaign performance',['Source / campaign','Completed','Clicks','Booked'],[...campaigns].map(([name,stats])=>'<tr><td>'+escape(name)+'</td>'+stats.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join(''))}
+      ${table('Leadership focus',['Outcome','Count','Share'],[...outcomes].map(([key,n])=>'<tr><td>'+escape(labels[key])+'</td><td>'+n+'</td><td>'+rate(n,count)+'</td></tr>').join(''))}</div>`;
+  }
+  since.onchange=()=>{
+    if(since.value && since.validity.valid)try{localStorage.setItem(launchKey,since.value)}catch{}
+    renderLaunch();
+  };
+  get('domain').onclick=async()=>{
+    get('domain').disabled=true;
+    const note=get('domain-note');
+    note.textContent='Checking sender domain…';
+    try{
+      const res=await adminFetch('/api/admin/contacts?type=leader-assessments',{method:'POST',body:JSON.stringify({operation:'domain'})});
+      const data=await res.json();
+      if(!res.ok)throw Error(data.error);
+      note.textContent=[data.simulated?'Local simulation only':'journeycoach.co',data.domain,...data.records].join(' · ');
+    }catch(e){note.textContent=e.message||'Check unavailable.'}
+    finally{get('domain').disabled=false}
+  };
+  const trackLink=()=>{
+    const url=new URL('https://www.journeycoach.co/leaders-hidden-ceiling.html');
+    url.searchParams.set('utm_source',get('channel').value);
+    url.searchParams.set('utm_medium',get('channel').value==='newsletter'?'email':'social');
+    url.searchParams.set('utm_campaign',get('campaign').value.trim()||'new_year_2027');
+    get('promo').value=url.href;
+  };
+  get('channel').onchange=get('campaign').oninput=trackLink;
+  get('promo').onclick=()=>get('promo').select();
+  trackLink();
+
   function render() {
     renderActivity();
     const term=get('search').value.trim().toLowerCase(), outcome=get('outcome').value;
     const version=get('version').value, positions=get('pattern').value;
-    filtered=rows.filter(r=>(!version || r.result.version===version) && (!positions || pattern(r)===positions) &&(!outcome || r.result_center===outcome) &&
+    const type=get('tests').value,mail=get('mail').value;
+    filtered=rows.filter(r=>(type==='all'||Boolean(r.is_test)===(type==='test')) &&
+      (!mail || (mail==='issues'?issues.includes(r.email_status):r.email_status===mail)) && (!version || r.result.version===version) && (!positions || pattern(r)===positions) &&(!outcome || r.result_center===outcome) &&
       [r.name,r.email,r.source,...Object.values(r.attribution)].join(' ').toLowerCase().includes(term));
     const start=page*size;
     get('summary').textContent=`${new Set(filtered.map(r=>r.email)).size} participants · ${filtered.length} completions · ${filtered.filter(r=>r.clicked_at).length} clicked · ${filtered.filter(r=>r.booked_at).length} booked`;
@@ -120,7 +211,7 @@
       return `<div>${label}<br><strong>${count}</strong> · ${Math.round(100*count/(filtered.length||1))}%</div>`;
     }).join('');
     get('rows').innerHTML=filtered.slice(start,start+size).map((r,i)=>`
-      <tr><td><button type="button" class="btn btn-secondary btn-sm" data-row="${start+i}" aria-expanded="false">${escape(r.name)}</button><br>${escape(r.email)}</td>
+      <tr><td><button type="button" class="btn btn-secondary btn-sm" data-row="${start+i}" aria-expanded="false">${escape(r.name)}</button>${r.is_test?' · Test':''}<br>${escape(r.email)}</td>
       <td>${date(r.completed_at)}<br>${escape(r.result.version)}${pattern(r)==='same'?'<br><small>Same positions throughout</small>':''}</td><td>${escape(r.report.label)}<br>${r.report.order.map(k=>labels[k]+' '+r.result.scores[k]).join(' · ')} ${r.result.mostScores ? 'points' : 'Most'}</td>
       <td>${escape(r.email_status)}</td><td>${date(r.clicked_at)}</td><td>${date(r.booked_at)}</td><td>${escape(source(r))}</td></tr>
       <tr hidden><td colspan="7"></td></tr>`).join('') || '<tr><td colspan="7">No matching completions.</td></tr>';
@@ -129,7 +220,21 @@
     get('export').disabled=!filtered.length;
     get('status').textContent=filtered.length ? `Showing ${start+1}–${Math.min(start+size,filtered.length)} of ${filtered.length}` : '';
   }
-  get('rows').onclick=e=>{
+  get('rows').onclick=async e=>{
+    const control=e.target.closest('[data-operation]');
+    if(control){
+      const {id,operation}=control.dataset, record=rows.find(r=>r.id===id);
+      if(!record || !confirm(operation==='resend'?'Send a new private results link to '+record.email+'?':control.textContent+' for '+record.name+'?'))return;
+      control.disabled=true;
+      try{
+        const response=await adminFetch('/api/admin/contacts?type=leader-assessments',{method:'POST',body:JSON.stringify({id,operation,test:!record.is_test})});
+        const data=await response.json();
+        if(!response.ok)throw Error(data.error||'Unable to update this record.');
+        await window.loadLeaderAssessments();
+        get('action').textContent=data.simulated?'Simulation only. No email or live record changed.':operation==='test'?'Record classification updated.':'Results email accepted for sending.';
+      }catch(error){get('action').textContent=error.message;control.disabled=false}
+      return;
+    }
     const button=e.target.closest('[data-row]');
     if(!button) return;
     const tr=button.closest('tr').nextElementSibling;
@@ -137,16 +242,16 @@
     button.setAttribute('aria-expanded',String(!tr.hidden));
     tr.firstElementChild.innerHTML=tr.hidden?'':detail(filtered[button.dataset.row]);
   };
-  get('search').oninput=get('outcome').onchange=get('version').onchange=get('pattern').onchange=()=>{page=0;render();};
+  get('tests').onchange=get('mail').onchange=get('search').oninput=get('outcome').onchange=get('version').onchange=get('pattern').onchange=()=>{page=0;render();};
   get('prev').onclick=()=>{page--;render();};
   get('next').onclick=()=>{page++;render();};
   get('export').onclick=()=>{
-    const traffic=['source','firstSource','landingPage','referrer','utmSource','utmMedium','utmCampaign','utmTerm','utmContent'];
+    const traffic=['source','firstSource','referralSource','campaignSource','landingPage','referrer','utmSource','utmMedium','utmCampaign','utmTerm','utmContent'];
     const header=['Name','Email','Completed','Outcome','Overall order','Pressure observation','Version','Answer positions',...sections.flatMap(s=>centers.map(k=>s+' '+labels[k]+' points')),...centers.map(k=>labels[k]+' points'),...centers.flatMap(k=>ranks.map(rank=>labels[k]+' '+rank)),
-      'Email status','Status time','Clicked','Booked','Entry source',...traffic,
+      'Test record','Email status','Status time','Clicked','Booked','Entry source',...traffic,
       ...filtered[0].responses.flatMap((q,i)=>['Question '+(i+1),...ranks.map(k=>'Q'+(i+1)+' '+k)])];
     const data=filtered.map(r=>[r.name,r.email,r.completed_at,r.report.label,r.report.order.map(k=>labels[k]).join(" / "),r.report.pressure?.text,r.result.version,pattern(r),...sections.flatMap((s,i)=>r.result.mostScores?sectionPoints(r,i):['','','']),...centers.map(k=>r.result.mostScores?r.result.scores[k]:''),...centers.flatMap(k=>counts(r,k)),
-      r.email_status,r.email_status_at,r.clicked_at,r.booked_at,r.source,...traffic.map(k=>r.attribution[k]),
+      r.is_test?"Yes":"No",r.email_status,r.email_status_at,r.clicked_at,r.booked_at,r.source,...traffic.map(k=>r.attribution[k]),
       ...r.responses.flatMap(q=>[q.question,...ranks.map(k=>labels[q[k].center]+' · '+q[k].text)])]);
     const cell=x=>'"'+String(x??'').replace(/^([\s]*[=+@-])/,"'$1").replace(/"/g,'""')+'"';
     const csv=[header,...data].map(row=>row.map(cell).join(',')).join('\r\n');
@@ -172,12 +277,13 @@
       } while(before);
       const {ASSESSMENT_FORM}=await import('/js/hidden-ceiling-core.js?v=15');
       prompts=ASSESSMENT_FORM.questions;
-      const {resultView} = await import('/js/hidden-ceiling-presentation.js?v=17');
+      const {resultView} = await import('/js/hidden-ceiling-presentation.js?v=19');
       rows=all.map(r=>{
         const {order,label,observations}=resultView(r.result);
         return {...r,report:{order,label,pressure:observations.find(x=>x.kind==='pressure')}};
       });
       render();
+      renderLaunch();
     } catch {performanceRows=null;funnel=null;renderActivity();get('status').textContent='Unable to load assessments. Refresh to retry.';}
     finally {get('refresh').disabled=false;}
   };

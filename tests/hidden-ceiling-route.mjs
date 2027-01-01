@@ -77,6 +77,8 @@ assert.equal(JSON.parse(writes[0].values[4]).version,VERSION);
 assert.equal(JSON.parse(writes[0].values[5]).length,9);
 assert.equal(updates[0].values[1],'sent');
 assert.ok(emails[0].html.includes('lhc-'+writes[0].values[0]));
+assert.ok(emails[0].html.includes('View My Full Results'));
+assert.ok(emails[0].html.includes('tok='+response.body.resultToken));
 const click={action:'track_click',email:payload.email,clickToken:response.body.clickToken};
 assert.equal((await request('POST',click)).code,200);
 assert.equal(updates.at(-1).values[0],writes[0].values[0]);

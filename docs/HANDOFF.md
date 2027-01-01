@@ -4,6 +4,13 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2026-12-31 · Codex, Hidden Ceiling Phase 1 local review
+
+- Shared admin standards 7f74cda deployed. New launch work is local only. No changes to scoring, questions, answer order or historical records.
+- Local preview uses tests/hidden-ceiling-preview.mjs with HC_PREVIEW_PGLITE pointing to a local PGlite module. /admin-review has fictional records. /review?mode=1 opens sample emails. /leaders-hidden-ceiling.html?practice=1 skips collection. Use ?demo=check for simulated recovery.
+- Admin launch date defaults to the last 30 calendar days UTC and is remembered per browser. Tests are excluded from participant reports. Anonymous activity cannot be linked retroactively. Provider status requires Resend domain read permission. Do not resend to bounced or suppressed addresses.
+- Checked mobile entry, retry, print, 13 result and email pairs, dashboard filters, simulated duplicate resend, and contrast at 320, 390 and 1280 pixels. Provider authentication, earlier bounce reason, live delivery and CAPTCHA remain unverified. No push or deployment without review.
+
 ## 2026-12-31 · Codex, shared admin contrast
 
 - Homepage fix a188cdb is live. Publishing the approved shared theme, template, permanent development rules and tests/admin-theme.mjs together to GitHub and Vercel. Admin tool cards now have an independent pale blue surface. Saved colors incompatible with light surfaces fall back to defaults without rewriting stored settings.

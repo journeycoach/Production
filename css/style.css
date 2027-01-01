@@ -1390,3 +1390,28 @@ ul {
 .nav-links a:hover::after {
     width: 100%;
 }
+
+/* Keep consent in the page flow on phones so it cannot obscure either CTA. */
+.consent-banner a { color:#684a19; text-decoration:underline }
+.consent-button--primary { background:#72511f; border-color:#72511f }
+@media(max-width:768px) {
+  html[data-track-page] .consent-banner {
+    position:relative; inset:auto; z-index:1; margin-top:72px; padding:12px 16px;
+    background:#f6f1e7; box-shadow:none;
+  }
+  html[data-track-page] .consent-banner__content { display:block }
+  html[data-track-page="home"] body:has(.consent-banner) .navbar { background:#143c35 }
+  html[data-track-page] .consent-banner__actions { display:flex; flex-direction:row; gap:8px; margin-top:8px; flex-wrap:wrap }
+  html[data-track-page] .consent-button { flex:1; padding:8px 4px; font-size:13px }
+  html[data-track-page] .consent-banner + main.hc-page { padding-top:0 }
+  html[data-track-page] .consent-banner + main #hero { padding-top:0; height:auto; min-height:calc(100svh - 245px); padding-block:30px }
+}
+@media(max-width:640px) and (max-height:675px) {
+  html[data-track-page] .consent-banner + main #hero {padding-block:14px}
+  html[data-track-page] .consent-banner + main #hero .hero-content h1 {font-size:clamp(26px,4.7svh,32px);margin-bottom:10px}
+  html[data-track-page] .consent-banner + main #hero .hero-content p {font-size:16px;line-height:1.45;margin-bottom:18px}
+  html[data-track-page] .consent-banner + main.hc-page .wrap {padding-block:14px}
+  html[data-track-page] .consent-banner + main.hc-page header h1 {font-size:27px}
+  html[data-track-page] .consent-banner + main.hc-page header p {font-size:16px;line-height:1.4;margin:10px auto}
+  html[data-track-page] .consent-banner + main.hc-page #hc-begin {margin-top:12px}
+}

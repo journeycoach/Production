@@ -74,6 +74,11 @@
         if (!window.yjcAnalyticsAllowed?.()) return;
         firstTouch = readStored(STORAGE_KEY) || current;
         writeStored(STORAGE_KEY, firstTouch);
+        // Internal links and reloads must not replace the external campaign.
+        const last = readStored(SESSION_KEY);
+        const internal = current.referrer_host === safeHost(location.href);
+        const recent = last && Date.now() - Date.parse(last.captured_at) < 30*60*1000;
+        if (recent && current.attribution_type !== 'utm' && (internal || !current.referrer_host)) return;
         writeStored(SESSION_KEY, current);
     }
 
@@ -89,13 +94,15 @@
             session,
             source: session.source || first.source || 'direct',
             first_source: first.source || 'direct',
+            referral_source: current.referrer_host || '',
+            campaign_source: session.attribution_type === 'utm' ? session.source : '',
             landing_page: first.landing_page || session.landing_page || window.location.href,
             referrer: first.referrer || session.referrer || '',
             utm_source: session.source || first.source || '',
-            utm_medium: session.medium || first.medium || '',
-            utm_campaign: session.campaign || first.campaign || '',
-            utm_term: session.term || first.term || '',
-            utm_content: session.content || first.content || ''
+            utm_medium: session.medium || '',
+            utm_campaign: session.campaign || '',
+            utm_term: session.term || '',
+            utm_content: session.content || ''
         };
     };
 })();

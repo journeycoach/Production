@@ -1,4 +1,4 @@
-// home-page.js — Handles homepage specific interactive logic (Turnstile captcha, contact form, subscribe form, float button)
+// home-page.js — Handles homepage specific interactive logic (Turnstile captcha, contact form, subscribe form)
 
 // Load the CAPTCHA only when a visitor approaches or interacts with a protected form.
 let turnstileLoadPromise = null;
@@ -27,24 +27,6 @@ window.loadYjcTurnstile = function () {
 
     return turnstileLoadPromise;
 };
-
-// 1. Float Button Scroll Behavior
-(function () {
-    const btn = document.getElementById('hc-float-btn');
-    if (btn) {
-        if (window.innerWidth > 640) return;
-        let scrolled = false;
-        window.addEventListener('scroll', function () {
-            if (window.scrollY > 80 && !scrolled) {
-                btn.classList.add('hc-hidden');
-                scrolled = true;
-            } else if (window.scrollY <= 80 && scrolled) {
-                btn.classList.remove('hc-hidden');
-                scrolled = false;
-            }
-        }, { passive: true });
-    }
-})();
 
 // 2. Contact Form Scroll Behavior
 function scrollToContactForm(smooth) {

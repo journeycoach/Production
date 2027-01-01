@@ -1,3 +1,4 @@
+import {launchStats,manageResult} from '../_hidden-ceiling-launch.js';
 import { readPerformance } from '../_hidden-ceiling-activity.js';
 import crypto from 'crypto';
 import { sql } from '../_db.js';
@@ -121,7 +122,7 @@ async function handleAnalytics(req, res) {
         result->>'version' AS version, result_center AS outcome, count(*)::int AS completions,
         count(clicked_at)::int AS clicks, count(booked_at)::int AS bookings
       FROM leader_assessments
-      WHERE completed_at >= (date_trunc('week', NOW() AT TIME ZONE 'UTC') -
+      WHERE NOT is_test AND completed_at >= (date_trunc('week', NOW() AT TIME ZONE 'UTC') -
         (${weeks-1} * INTERVAL '1 week')) AT TIME ZONE 'UTC'
       GROUP BY 1,2,3 ORDER BY 1`;
     const assessmentsOverTime = await sql`
@@ -203,13 +204,23 @@ export default async function handler(req, res) {
   await runMigrations();
 
   if (req.query.type === 'leader-assessments') {
-    if (req.method !== 'GET') return res.status(405).json({error:'Method not allowed'});
     res.setHeader('Cache-Control','private, no-store');
+    if(req.method==='POST') {
+      if(!req.headers['content-type']?.startsWith('application/json')) return res.status(415).json({error:'JSON required'});
+      return manageResult(req,res,sql,Resend);
+    }
+    if (req.method !== 'GET') return res.status(405).json({error:'Method not allowed'});
+    if(req.query.since) {
+      const day=req.query.since;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) ||
+          new Date(day).toISOString().slice(0,10)!==day) return res.status(400).json({error:'Invalid date'});
+      return res.status(200).json(await launchStats(sql,new Date(day).toISOString()));
+    }
     const cursor = req.query.before || null;
     if (cursor && !/^[a-f0-9-]{36}$/.test(cursor)) return res.status(400).json({error:'Invalid cursor'});
     const rows = await sql`
       SELECT id,completed_at,name,email,result_center,result,responses,source,attribution,
-             email_status,email_status_at,clicked_at,booked_at FROM leader_assessments
+             email_status,email_status_at,clicked_at,booked_at,is_test,delivery_note,resend_at,message_id FROM leader_assessments
       WHERE ${cursor}::uuid IS NULL OR (completed_at,id) <
         (SELECT completed_at,id FROM leader_assessments WHERE id=${cursor}::uuid)
       ORDER BY completed_at DESC,id DESC LIMIT 100`;

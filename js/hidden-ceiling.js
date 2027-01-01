@@ -1,10 +1,11 @@
 import { questionTimer } from './hidden-ceiling-activity.js?v=1';
 import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=10';
 import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=16';
-import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18';
+import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19';
 (function () {
     const ASSESSMENT_STEPS = [{ id: 'intro', type: 'intro', ...ASSESSMENT_FORM.intro }, ...ASSESSMENT_FORM.questions];
 
+    const practice = new URLSearchParams(location.search).get('practice') === '1';
     const state = {
         stepIndex: 0,
         firstName: '',
@@ -70,7 +71,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
         report(!resuming && state.stepIndex===1 && lastSent===0?'start':'progress');
     }
     function startTimer(draft) {
-        if (!window.yjcAnalyticsAllowed?.()) return;
+        if (practice || !window.yjcAnalyticsAllowed?.()) return;
         analyticsAttempt = draft?.analyticsAttempt || crypto.randomUUID();
         if (!trackedAttempt()) { analyticsAttempt=null; return; }
         // A draft started before question tracking can't provide a complete timing history.
@@ -93,6 +94,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
     setInterval(()=>{if(timer && !document.hidden && state.stepIndex && !nextBtn.disabled) report('heartbeat');},30000);
 
     function saveProgress() {
+        if (practice) return;
         const saved = {
             submissionId, expiresAt:Date.now()+progressLifetime, stepIndex: state.stepIndex,
             analyticsAttempt:trackedAttempt(), activity:trackedAttempt() && timer?.snapshot(), answers:state.answers, configSig:configSignature()
@@ -174,15 +176,16 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
         errorEl.textContent = '';
 
         const isLast = state.stepIndex === totalSteps - 1;
-        window._hcIsLastStep = isLast;
+        window._hcIsLastStep = isLast && !practice;
+        document.getElementById('hc-retry-check').hidden=true;
         nextBtn.hidden = false;
-        backBtn.hidden = state.stepIndex === 0;
+        backBtn.hidden = state.stepIndex === 0 || (practice && state.stepIndex===1);
         shell.classList.toggle('is-intro', step.type === 'intro');
         nextBtn.textContent = step.type === 'intro' ? 'Begin My Assessment →' : isLast ? 'Get My Results' : 'Continue';
 
         const turnstileEl = document.getElementById('hc-assessment-turnstile');
         if (turnstileEl) {
-            if (isLast) {
+            if (isLast && !practice) {
                 turnstileEl.style.display = 'block';
                 // Re-renders on this step (e.g. changing the Q9 answer) must not
                 // reset an already-solved check; only a missing token triggers one.
@@ -299,16 +302,20 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
             return;
         }
 
-        // Fix #1: Check for expired Turnstile token before we disable the button
+        if (practice) {
+            renderPreview(state.answers);
+            resultCard.scrollIntoView({block:'start'});
+            return;
+        }
+        // Wait for a valid check before disabling the form.
         // and show the loading state. If expired, reset the widget and prompt user.
         const turnstileToken = window._hcAssessmentTurnstileToken || '';
         if (!turnstileToken) {
-            if (typeof window.renderAssessmentTurnstile === 'function') {
-                window.renderAssessmentTurnstile();
-            } else if (window.turnstile) {
-                window.turnstile.reset(document.getElementById('hc-assessment-turnstile'));
+            if (!document.getElementById('hc-retry-check').hidden) {
+                window.hcCheckMessage('offline');
+                return;
             }
-            errorEl.textContent = 'The security check expired — please complete it above and try again.';
+            window.hcCheckMessage?.(window.turnstile ? 'waiting' : 'offline');
             return;
         }
 
@@ -398,6 +405,10 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
             const most = q.options.findIndex(o => o.center === keys[i % keys.length]);
             return [q.id, { most, least: q.options.findIndex(o => keys.length === 3 ? o.center === keys[(i+1)%3] : !keys.includes(o.center)) }];
         }));
+        return renderPreview(answers);
+    }
+
+    function renderPreview(answers) {
         const view = resultView(scoreAssessment(answers));
         progressLabel.textContent = 'Illustrative result';
         resultCard.innerHTML = `<div class="hc-result-top"><h3>Your leadership focus</h3>
@@ -440,6 +451,14 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
     });
 
     async function initializeAssessment() {
+        if (practice) {
+            const note=document.createElement('p');
+            note.textContent='Practice mode · Answers stay on this page. No records, tracking or email.';
+            shell.prepend(note);
+            state.stepIndex=1;
+            render();
+            return;
+        }
         const previewCenter = new URLSearchParams(window.location.search).get('preview');
         if (previewCenter && showPreview(previewCenter)) return;
         {
@@ -512,7 +531,29 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
     const SITEKEY = '0x4AAAAAACt13j1xYnpJgcv2';
     let _assessWidgetId, _assessToken = '';
 
+    const retry=document.getElementById('hc-retry-check');
+    const feedback=document.getElementById('hc-form-error');
+    let slow;
+    window.hcCheckMessage = reason => {
+        if (!window._hcIsLastStep || _assessToken) return;
+        feedback.textContent = reason==='waiting'
+            ? 'We’re completing a quick security check. Your answers are still here. Please wait a moment and try again.'
+            : 'The security check couldn’t finish. Check your connection and retry. Your answers are still here.';
+        retry.hidden=false;
+    };
+    retry.onclick=()=>{
+        if (!window.turnstile) {
+            let saved=false;
+            try { saved=JSON.parse(localStorage.getItem(HC_STORAGE_KEY))?.submissionId===submissionId; } catch {}
+            if (confirm(saved?'Reload to reconnect? You can resume your saved answers after reloading.':'No saved draft is available. Reloading will discard your answers. Reload?')) location.reload();
+            return;
+        }
+        window.hcCheckMessage('waiting');
+        renderAssessmentTurnstile();
+    };
     function renderAssessmentTurnstile() {
+        clearTimeout(slow);
+        slow=setTimeout(()=>window.hcCheckMessage('offline'),15000);
         if (!window.turnstile) return;
         const container = document.getElementById('hc-assessment-turnstile');
         if (!container) return;
@@ -524,9 +565,14 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=18'
                 sitekey: SITEKEY,
                 size: 'compact',
                 appearance: 'interaction-only',
-                callback(t) { _assessToken = t; window._hcAssessmentTurnstileToken = t; },
-                'expired-callback'() { _assessToken = ''; window._hcAssessmentTurnstileToken = ''; },
-                'error-callback'() { _assessToken = ''; window._hcAssessmentTurnstileToken = ''; },
+                callback(t) {
+                    clearTimeout(slow);
+                    _assessToken = t; window._hcAssessmentTurnstileToken = t;
+                    if (!retry.hidden) feedback.textContent='Security check complete. Select Get My Results.';
+                    retry.hidden=true;
+                },
+                'expired-callback'() { _assessToken = ''; window._hcAssessmentTurnstileToken = ''; window.hcCheckMessage('waiting'); },
+                'error-callback'() { _assessToken = ''; window._hcAssessmentTurnstileToken = ''; window.hcCheckMessage('offline'); return true; },
             });
         } else if (!_assessToken) {
             // No valid token (expired, errored, or already spent): get a fresh one.

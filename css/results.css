@@ -102,3 +102,11 @@ body footer p a, body footer a:hover, body footer a:focus {text-decoration:under
 #results-error p {margin:18px auto;line-height:1.6}
 #results-error a {color:#185143;text-decoration:underline}
 #results-error button {background:#164737;border:0;border-radius:7px;color:white;font:600 16px Inter,sans-serif;padding:14px 19px;cursor:pointer}
+
+#results-content #hc-print {cursor:pointer;border:0;background:#1b5146;color:white;margin-top:14px}
+@media print {
+  nav,footer,.next,.result-links,.email-confirm,#hc-print,.observations:has(#hc-print) {display:none!important}
+  #results-content article,#results-content .reflection {break-inside:avoid}
+  #results-content .cards,#results-content .observations {display:block}
+  #results-content .scores details:not([open]) {display:none}
+}

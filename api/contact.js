@@ -285,6 +285,8 @@ function normalizeAttribution(value = {}) {
 
   return {
     source,
+    referralSource: cleanText(attr.referral_source || session.referrer_host,120),
+    campaignSource: cleanText(attr.campaign_source,120),
     firstSource: cleanText(attr.first_source || firstTouch.source || source, 120).toLowerCase() || source,
     landingPage: cleanText(attr.landing_page || firstTouch.landing_page || session.landing_page, 1000),
     referrer: cleanText(attr.referrer || firstTouch.referrer || session.referrer, 1000),
@@ -572,6 +574,7 @@ async function handleHiddenCeiling(req, res) {
 
   const attempt = crypto.randomUUID();
   const { raw, ...traffic } = attr;
+  if (!attribution) traffic.source = traffic.firstSource = 'unattributed';
   try {
     await runMigrations();
     const inserted = await sql`
@@ -618,7 +621,7 @@ async function handleHiddenCeiling(req, res) {
       from: 'John Paine | Your Journey Coach <hello@journeycoach.co>',
       to: email,
       subject: 'Your Hidden Ceiling assessment results and guide',
-      html: buildResultEmail(firstName, result, call.href),
+      html: buildResultEmail(firstName, result, call.href, v2Token),
     });
     messageId = sendResult?.data?.id || null;
     if (sendResult?.error) throw new Error(sendResult.error.message || 'Email could not be delivered');
@@ -813,7 +816,7 @@ export default async function handler(req, res) {
 
       const EVENT_MAP = {
         'email.sent': 'sent', 'email.delivered': 'delivered', 'email.delivery_delayed': 'delayed',
-        'email.bounced': 'bounced', 'email.complained': 'complained',
+        'email.bounced': 'bounced', 'email.complained': 'complained', 'email.failed':'failed', 'email.suppressed':'suppressed',
         'email.opened': 'opened', 'email.clicked': 'clicked',
       };
       const { type, data } = payload || {};
@@ -831,14 +834,19 @@ export default async function handler(req, res) {
       try {
         if (data.email_id) {
           await runMigrations();
+          const reason = cleanText(data.bounce?.message || data.bounce?.type || data.failed?.reason || data.suppressed?.message || '',300);
           const callClick = status === 'clicked' && String(data.click?.link || '').includes('utm_content=lhc-');
           const rows = await sql`UPDATE leader_assessments SET
-            email_status = CASE WHEN email_status IN ('bounced','complained') OR email_status_at > ${occurredAt} THEN email_status ELSE ${status} END,
+            delivery_note = CASE WHEN email_status IN ('bounced','complained','suppressed') OR email_status_at > ${occurredAt} THEN delivery_note ELSE ${reason || null} END,
+            email_status = CASE WHEN email_status IN ('bounced','complained','suppressed') OR email_status_at > ${occurredAt} THEN email_status ELSE ${status} END,
             email_status_at = GREATEST(email_status_at,${occurredAt}),
             clicked_at = CASE WHEN ${callClick} THEN COALESCE(clicked_at,${occurredAt}) ELSE clicked_at END
             WHERE message_id=${data.email_id} RETURNING id`;
           if (rows.length) return res.status(200).json({ok:true});
+          const prior=await sql`SELECT id FROM leader_assessments WHERE ${data.email_id}=ANY(prior_message_ids) LIMIT 1`;
+          if(prior.length) return res.status(200).json({ok:true});
         }
+        if(['failed','suppressed'].includes(status)) return res.status(200).json({ok:true,ignored:true});
         await sql`
           UPDATE subscribers SET email_status=${status}, email_status_at=${occurredAt}
           WHERE LOWER(email)=LOWER(${to})

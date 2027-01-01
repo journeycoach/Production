@@ -1,5 +1,5 @@
 import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=16';
-import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=18';
+import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=19';
 
 const icons = [
   `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>`,
@@ -94,6 +94,9 @@ async function init() {
    <p class="invitation">${esc(v.stretch.prompt)}</p>
  </article></div>
  <p class="note">${esc(v.next)}</p>
+ <div class="observations"><article><h2>Keep your results</h2>
+ <p>Save a copy now, even if your email hasn’t arrived. Choose Save as PDF in the print window. Keep your personal copy private.</p>
+ <button type="button" class="button" id="hc-print">Print or save my results</button></article></div>
  <div class="next"><article class="guide"><img src="/assets/images/hidden-ceiling-guide.webp" alt=""><div><h2>${esc(guide.label)}</h2><p>Three practices and a seven-day worksheet for your leadership stretch.</p><a class="button pdf" href="${esc(guide.url)}" download>Download guide (PDF) ↓</a></div></article>
  <article class="gold"><h2>Explore your next step</h2><p>A 20-minute alignment call is an opportunity to consider what these responses may mean in your leadership context.</p><a class="button" href="${esc(calendly)}" id="results-calendly-btn" target="_blank" rel="noopener noreferrer">Schedule an Alignment Call →</a></article></div>
     <div class="result-links"><div class="actions"><span class="share-label">Share the assessment (not your responses)</span>
@@ -104,6 +107,7 @@ async function init() {
     <p class="retake-link"><a href="/leaders-hidden-ceiling.html">Retake the assessment</a></p></div></div>`;
   document.getElementById('results-loading').style.display = 'none';
   container.style.display = 'block';
+  document.getElementById('hc-print').onclick=()=>window.print();
   // Read the existing choice locally. Never load an analytics tag on a private result URL.
   const analyticsAttempt = ownResult && session('hc_metrics_attempt');
   if (analyticsAttempt) container.querySelector('.pdf').addEventListener('click', () => {
