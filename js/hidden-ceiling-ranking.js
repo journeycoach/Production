@@ -1,5 +1,5 @@
-import { completeRanking } from './hidden-ceiling-core.js?v=16';
-import { escapeHtml } from './hidden-ceiling-presentation.js?v=19';
+import { completeRanking } from './hidden-ceiling-core.js?v=17';
+import { escapeHtml } from './hidden-ceiling-presentation.js?v=20';
 
 const labels = { most: 'Most', middle: 'Neutral', least: 'Least' };
 const ranks = Object.keys(labels);

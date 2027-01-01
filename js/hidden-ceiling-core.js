@@ -150,7 +150,7 @@ const guideFiles = {
   inconclusive: 'head_heart_action'
 };
 // Bump with every guide release. The generator refreshes this revision.
-const guideRevision = 'f8bd85540038';
+const guideRevision = 'ef382226de1a';
 export function getGuide(center, order = centers) {
   if (!guideFiles[center]) return null;
   const canonical = center === 'inconclusive' ? centers : center.split('_');

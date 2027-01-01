@@ -1,5 +1,5 @@
-import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=16';
-import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=19';
+import { supportedResultVersion, names } from './hidden-ceiling-core.js?v=17';
+import { resultView, escapeHtml as esc } from './hidden-ceiling-presentation.js?v=20';
 
 const icons = [
   `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l9-9m-4 0v4h4"/></svg>`,
@@ -79,7 +79,7 @@ async function init() {
     </div>
  <section class="scores"><p class="kicker">${v.focus.weighted ? 'Share of 27 points' : v.ranks ? 'Most natural responses' : 'Focus responses'}</p>
  ${scores.map(([key,n,icon])=>`<div class="score">${icons[icon]}<strong>${esc(key)}</strong><span><i style="width:${n*100/maximum}%"></i></span><b>${v.focus.weighted ? Math.round(n*100/maximum)+'%' : n+' <small>/ 9</small>'}</b></div>`).join('')}
- ${v.ranks ? `<details><summary>${v.points ? 'How your result was calculated' : 'How you ranked all responses'}</summary><table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th>${v.points ? '<th>Points</th>' : ''}</tr></thead><tbody>${v.ranks.map(([k,...nums],i)=>`<tr><th>${k}</th>${nums.map(n=>'<td>'+n+'</td>').join('')}${v.points ? '<td><strong>'+v.points[i]+'</strong></td>' : ''}</tr>`).join('')}</tbody></table>
+ ${v.ranks ? `<details><summary>${v.points ? 'How your result was calculated' : 'How you ranked all responses'}</summary><table><thead><tr><th>Center</th><th>Most</th><th>Neutral</th><th>Least</th>${v.points ? '<th>Points</th>' : ''}</tr></thead><tbody>${v.ranks.map(([k,...nums],i)=>`<tr><th>${k}</th>${nums.map(n=>'<td>'+n+'</td>').join('')}${v.points ? '<td><strong>'+v.points[i]+'</strong></td>' : ''}</tr>`).join('')}</tbody></table>
  <p>${esc(v.scoring)} ${esc(v.sharesNote)}</p>
  ${v.rule ? `<p><strong>Why this result?</strong> ${esc(v.rule)}</p>` : ''}</details>` : ''}</section></div></div>
  <div class="insights"><p class="kicker assessment-label">${newVersion ? 'The Leader’s Hidden Ceiling Assessment' : 'Leadership Center Assessment'}</p>

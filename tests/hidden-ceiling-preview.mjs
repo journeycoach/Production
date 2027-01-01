@@ -38,7 +38,7 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
 const samples = [
   ['Heart + Action + Head · Head under pressure','fffaaahhh','hhhhffaaa'],
   ['Head · Both observations', 'hhhhhfaaa','fffaaafff'],
-  ['Head + Action · Same Most, different Middle', 'hhhhhfaaa','fffffahhh'],
+  ['Head + Action · Same Most, different Neutral', 'hhhhhfaaa','fffffahhh'],
   ['Heart · Least natural', 'ffhffafha','hhahhhhah'],
   ['Action · Mixed rankings', 'aaaahhhfa','hhhhfaahh'],
   ['All three · 10–9–8', 'hfhafhfah','ahfhafahf'],

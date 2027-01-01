@@ -4,7 +4,8 @@
   const centers = ['head','heart','action'];
   const labels = {head:'Head',heart:'Heart',action:'Action',head_heart:'Head + Heart',
     head_action:'Head + Action',heart_action:'Heart + Action',inconclusive:'Head + Heart + Action'};
-  const ranks = ['most','middle','least'];
+  const rankLabels = {most:'Most', middle:'Neutral', least:'Least'};
+  const ranks = Object.keys(rankLabels);
   const date = x => x ? new Date(x).toLocaleString() : '—';
   const escape = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const source = r => r.attribution.source || r.source;
@@ -28,7 +29,7 @@
   function analysis(group) {
     if(!group.length) return '';
     return `<h4>${escape(group[0].result.version)} · ${group.length} completions</h4>
-      <p>Each column shows Most / Middle / Least counts.</p>
+      <p>Each column shows Most / Neutral / Least counts.</p>
       <table><thead><tr><th>Situation</th>${centers.map(k=>'<th>'+labels[k]+'</th>').join('')}</tr></thead>
       <tbody>${group[0].responses.map((q,i)=>`<tr><td>${i+1}. ${escape(q.question)}</td>
       ${centers.map(k=>'<td>'+ranks.map(rank=>group.filter(r=>r.responses[i][rank].center===k).length).join(' / ')+'</td>').join('')}</tr>`).join('')}</tbody></table>`;
@@ -46,13 +47,13 @@
       ${issues.includes(r.email_status)?`<p><strong>Delivery issue</strong> · ${escape(r.delivery_note||'No reason recorded. Check the provider log before retrying.')}<br>Message ID · ${escape(r.message_id||'Unavailable')}</p>`:''}
       <p>First source · ${escape(r.attribution.firstSource||'Unknown')} · Campaign source · ${escape(r.attribution.campaignSource||'Unknown')} · Referring site · ${escape(r.attribution.referralSource||'Unknown')}</p>
       ${pressure ? '<h4>'+escape(pressure.title)+'</h4><p>'+escape(pressure.text)+'</p>' : ''}
-      <table><thead><tr><th>Center</th><th>Most</th><th>Middle</th><th>Least</th></tr></thead>
+      <table><thead><tr><th>Center</th><th>Most</th><th>Neutral</th><th>Least</th></tr></thead>
       <tbody>${order.map(k=>`<tr><th>${labels[k]}</th>${counts(r,k).map(n=>'<td>'+n+'</td>').join('')}</tr>`).join('')}</tbody></table>
       ${r.result.mostScores ? '<h4>Section points · '+order.map(k=>labels[k]).join(' / ')+'</h4>'+sections.map((title,i)=>title+' · '+order.map(k=>sectionPoints(r,i)[centers.indexOf(k)]).join(' / ')).join('<br>') : ''}
       <p>Source · ${escape(r.source)}<br>${Object.entries(r.attribution).filter(([,v])=>v).map(([k,v])=>escape(k)+' · '+escape(v)).join('<br>')}</p>
       <p>Email status updated · ${date(r.email_status_at)}</p>
       ${r.responses.map((q,i)=>`<p><strong>${i+1}. ${escape(q.question)}</strong>
-      ${ranks.map(k=>`<br>${k} (${escape(labels[q[k].center])}) · ${escape(q[k].text)}`).join('')}</p>`).join('')}`;
+      ${ranks.map(k=>`<br>${rankLabels[k]} (${escape(labels[q[k].center])}) · ${escape(q[k].text)}`).join('')}</p>`).join('')}`;
   }
   let funnel,performanceRows,prompts=[];
   const situations=['Project falls behind','Stalled decision','Unexpected opportunity','Little response to a proposal','Team achievement','Team member resigns','Public challenge','Excluded from a decision','Pressure to commit'];
@@ -362,9 +363,9 @@
   get('next').onclick=()=>{page++;render();};
   get('export').onclick=()=>{
     const traffic=['source','firstSource','referralSource','campaignSource','landingPage','referrer','utmSource','utmMedium','utmCampaign','utmTerm','utmContent'];
-    const header=['Name','Email','Completed','Outcome','Overall order','Pressure observation','Version','Answer positions',...sections.flatMap(s=>centers.map(k=>s+' '+labels[k]+' points')),...centers.map(k=>labels[k]+' points'),...centers.flatMap(k=>ranks.map(rank=>labels[k]+' '+rank)),
+    const header=['Name','Email','Completed','Outcome','Overall order','Pressure observation','Version','Answer positions',...sections.flatMap(s=>centers.map(k=>s+' '+labels[k]+' points')),...centers.map(k=>labels[k]+' points'),...centers.flatMap(k=>ranks.map(rank=>labels[k]+' '+rankLabels[rank])),
       'Test record','Email status','Status time','Clicked','Booked','Entry source',...traffic,
-      ...filtered[0].responses.flatMap((q,i)=>['Question '+(i+1),...ranks.map(k=>'Q'+(i+1)+' '+k)])];
+      ...filtered[0].responses.flatMap((q,i)=>['Question '+(i+1),...ranks.map(k=>'Q'+(i+1)+' '+rankLabels[k])])];
     const data=filtered.map(r=>[r.name,r.email,r.completed_at,r.report.label,r.report.order.map(k=>labels[k]).join(" / "),r.report.pressure?.text,r.result.version,pattern(r),...sections.flatMap((s,i)=>r.result.mostScores?sectionPoints(r,i):['','','']),...centers.map(k=>r.result.mostScores?r.result.scores[k]:''),...centers.flatMap(k=>counts(r,k)),
       r.is_test?"Yes":"No",r.email_status,r.email_status_at,r.clicked_at,r.booked_at,r.source,...traffic.map(k=>r.attribution[k]),
       ...r.responses.flatMap(q=>[q.question,...ranks.map(k=>labels[q[k].center]+' · '+q[k].text)])]);
@@ -391,9 +392,9 @@
         all.push(...data.rows);
         before=data.next;
       } while(before);
-      const {ASSESSMENT_FORM}=await import('/js/hidden-ceiling-core.js?v=15');
+      const {ASSESSMENT_FORM}=await import('/js/hidden-ceiling-core.js?v=17');
       prompts=ASSESSMENT_FORM.questions;
-      const {resultView} = await import('/js/hidden-ceiling-presentation.js?v=19');
+      const {resultView} = await import('/js/hidden-ceiling-presentation.js?v=20');
       rows=all.map(r=>{
         const {order,label,observations}=resultView(r.result);
         return {...r,report:{order,label,pressure:observations.find(x=>x.kind==='pressure')}};

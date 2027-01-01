@@ -6,9 +6,9 @@
 <nav><button id="back">Back</button><button id="next">Continue</button></nav></main>
 <p><a href="/leaders-hidden-ceiling.html">Try the full assessment</a></p>
 <script type="module">
-import {ASSESSMENT_FORM,completeRanking,scoreAssessment} from '/js/hidden-ceiling-core.js?v=8';
-import {rankingCards,bindRanking} from '/js/hidden-ceiling-ranking.js?v=1';
-import {resultView} from '/js/hidden-ceiling-presentation.js?v=8';
+import {ASSESSMENT_FORM,completeRanking,scoreAssessment} from '/js/hidden-ceiling-core.js?v=17';
+import {rankingCards,bindRanking} from '/js/hidden-ceiling-ranking.js?v=12';
+import {resultView} from '/js/hidden-ceiling-presentation.js?v=20';
 const qs=ASSESSMENT_FORM.questions;
 const el=id=>document.getElementById(id);
 const picks=qs.map(()=>({}));
@@ -20,15 +20,15 @@ function render(){
  if(q){
  el('step').textContent=q.section+' · '+(i+1)+' of '+qs.length;
  el('title').textContent=q.title;
- el('body').innerHTML='<p>Choose what feels most natural and least natural to you. The remaining response falls in the middle.</p>'+rankingCards(q);
+ el('body').innerHTML='<p>Rank the responses Most, Neutral and Least. Choose two different ranks and we’ll fill in the third.</p>'+rankingCards(q);
  el('next').disabled=!bindRanking(el('body'),q,picks[i],complete=>{el('next').disabled=!complete});
  el('next').textContent=i===qs.length-1?'Compare results':'Continue';
  }else{
  el('step').textContent='Nine situations · Your choices';
  el('title').textContent='Where does your attention go?';
  const view=resultView(scoreAssessment(Object.fromEntries(qs.map((q,j)=>[q.id,picks[j]]))));
- el('body').innerHTML='<p>'+view.focus.title+'. '+view.focus.detail+'</p><table><thead><tr><th>Focus</th><th>Most</th><th>Middle</th><th>Least</th><th>Points</th></tr></thead><tbody>'+
- view.ranks.map(([label,m,s,l])=>'<tr><th scope="row">'+label+'</th><td>'+m+'</td><td>'+s+'</td><td>'+l+'</td><td>'+(2*m+s)+'</td></tr>').join('')+'</tbody></table><p>Only Most selections determine your focus. For comparison, points count Most as 2, Middle as 1 and Least as 0.</p><p>'+view.limitation+'</p>';
+ el('body').innerHTML='<p>'+view.focus.title+'. '+view.focus.detail+'</p><table><thead><tr><th>Focus</th><th>Most</th><th>Neutral</th><th>Least</th><th>Points</th></tr></thead><tbody>'+
+ view.ranks.map(([label,m,s,l])=>'<tr><th scope="row">'+label+'</th><td>'+m+'</td><td>'+s+'</td><td>'+l+'</td><td>'+(2*m+s)+'</td></tr>').join('')+'</tbody></table><p>Most earns 2 points, Neutral earns 1 and Least earns 0.</p><p>'+view.limitation+'</p>';
  el('next').textContent='Start over';el('next').disabled=false;
  }
  el('title').focus();

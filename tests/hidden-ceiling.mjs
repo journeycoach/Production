@@ -53,6 +53,11 @@ for(let n=0;n<3**9;n++){
   seen.add(result.center);
   const mail=buildResultEmail('<John>',result);
   assert.match(mail,/&lt;John&gt;/);
+  assert.match(view.scoring,/Most earns 2 points, Neutral earns 1 and Least earns 0/);
+  for (const html of [mail,sectionsHtml(view)]) {
+    assert.match(html,/>Neutral<\/th>/);
+    assert.doesNotMatch(html.replace(/<[^>]*>/g,' '),/\bmiddle\b/i);
+  }
   for(const line of Object.values(view.stretch)) {
     assert.ok(mail.includes(line) && sectionsHtml(view).includes(line));
   }

@@ -47,9 +47,9 @@
 .hc-page .guide { margin:0 0 18px; padding:14px 16px; background:#f8f7f2; border-radius:8px; font-size:14px }
 .hc-page .guide p { margin:5px 0 }
 .hc-page .guide b { color:#17633d }
-.hc-page .guide b.neutral { color:#496372 }
+.hc-page .guide .hc-neutral-instruction, .hc-page .guide .hc-neutral-instruction b { color:#185ba3 }
 .hc-page .guide b.red { color:#a13236 }
-.hc-page .guide b::before { content:'●'; margin-right:7px; font-size:12px }
+.hc-page .guide p:not(.hc-neutral-instruction) b::before, .hc-page .guide .hc-neutral-instruction::before { content:'●'; margin-right:7px; font-size:12px }
 .hc-field-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .hc-field label { font-size:13px; font-weight:600; color:#20483e }
 .hc-input { display:block; width:100%; margin-top:5px; border:1px solid #bdc9c2; padding:11px; border-radius:6px; font:16px 'Nunito Sans',Arial,sans-serif; background:white; color:#173c34 }

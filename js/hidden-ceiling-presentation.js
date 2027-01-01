@@ -1,4 +1,4 @@
-import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=16';
+import { names, describeProfile, getGuide } from './hidden-ceiling-core.js?v=17';
 
 export const escapeHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -93,7 +93,7 @@ function observations({ points, scores, leastScores, pressureScores }) {
     const first = leader(scores), overall = leader(points);
     if (first.length === 1 && overall.length === 1 && first[0] !== overall[0]) {
       items.push({ kind:'first', title:'What caught your attention first',
-        text: `You chose ${names[first[0]]} as Most natural more often than any other center (${scores[first[0]]} of nine). When middle rankings also count, ${names[overall[0]]} has the highest total.`,
+        text: `You chose ${names[first[0]]} as Most natural more often than any other center (${scores[first[0]]} of nine). When Neutral rankings are included, ${names[overall[0]]} has the highest total.`,
         prompt:'When does your first response differ from the perspective you return to?' });
     }
   }
@@ -210,8 +210,8 @@ export function resultView(result) {
   }
   const mostCounts = result.mostScores || result.scores;
   const scoring = focus.weighted
-    ? 'Most natural earns 2 points, Middle earns 1 and Least natural earns 0. Nine situations add up to 27 points, with up to 18 for any one center.'
-    : 'Your focus reflects your Most selections. The remaining response in each situation falls in the middle.';
+    ? 'Most earns 2 points, Neutral earns 1 and Least earns 0. Nine situations add up to 27 points, with up to 18 for any one center.'
+    : 'Your focus reflects your Most selections. The remaining response in each situation is labeled Neutral.';
   const sharesNote = 'Percentages show each center’s share of 27 points. They reflect preferences. They don’t measure skill. Rounding can make the total slightly above or below 100%.';
   let rule = '';
   if (focus.weighted && result.version !== 'hc-4') {
@@ -251,7 +251,7 @@ export function sectionsHtml(view) {
   const ranking = view.ranks ? `<section class="results-card"><h2 class="results-card-label">How you ranked your responses</h2>
     <p>${e(view.scoring)} ${e(view.sharesNote)}</p><p>${e(view.rule)}</p>
     <table style="width:100%;text-align:center;margin:1em 0;font-size:0.9em">
-    <thead><tr><th scope="col">Focus</th><th scope="col">Most</th><th scope="col">Middle</th><th scope="col">Least</th></tr></thead>
+    <thead><tr><th scope="col">Focus</th><th scope="col">Most</th><th scope="col">Neutral</th><th scope="col">Least</th></tr></thead>
     <tbody>${view.ranks.map(([label,m,s,l]) => `<tr><th scope="row">${label}</th><td>${m}</td><td>${s}</td><td>${l}</td></tr>`).join('')}</tbody></table>
     <p>Least means less natural among these options. Think of a recent decision. What might you have seen if you had started with a perspective you ranked last?</p></section>` : '';
   const extra = view.observations.map(item => `
@@ -281,7 +281,7 @@ export function buildResultEmail(name, result, calendlyUrl = '', resultToken = '
   const rankings = v.ranks ? `
     <h2 style="margin:0;${label};color:#845f2c">How you ranked your responses</h2>
     <table aria-label="Rankings by center" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0;border-collapse:collapse;text-align:center;font:15px/1.4 Arial,sans-serif;color:#203e36">
-      <thead><tr bgcolor="#20483f" style="color:#ffffff">${['Center','Most','Middle','Least',...(v.points ? ['Points'] : [])].map(t=>`<th scope="col" style="padding:10px 3px">${t}</th>`).join('')}</tr></thead>
+      <thead><tr bgcolor="#20483f" style="color:#ffffff">${['Center','Most','Neutral','Least',...(v.points ? ['Points'] : [])].map(t=>`<th scope="col" style="padding:10px 3px">${t}</th>`).join('')}</tr></thead>
       <tbody>${v.ranks.map(([title,...values],i)=>`<tr bgcolor="${i%2?'#f6f4ee':'#fcfbf8'}">
         <th scope="row" style="padding:10px 3px">${e(title)}</th>
         ${values.map((n,j)=>`<td style="padding:10px 3px;${j===0 && !v.focus.weighted?'background:#e1eee6;font-weight:bold;font-size:18px':''}">${n}</td>`).join('')}${v.points ? `<td style="font-weight:bold;background:#e1eee6">${v.points[i]}</td>` : ''}</tr>`).join('')}</tbody>

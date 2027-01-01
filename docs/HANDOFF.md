@@ -4,6 +4,11 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2027-01-01 · Codex, Hidden Ceiling Neutral terminology
+
+- Approved release for GitHub and Vercel. Updated rank labels in results, shared email renderer, all 15 PDFs, admin reports and CSV. Added a blue Neutral instruction to Getting Started.
+- Preserved the internal middle key, form signature, scoring and historical data. No migration. Compared all 271 reachable weighted score triples to the previous release and checked admin CSV and instructions at 320, 390 and 1280px.
+
 ## 2027-01-01 · Codex, New Year campaign links
 
 - Added permanent LinkedIn and email URLs above Campaign conversions in Assessments, with copy buttons and manual selection fallback. The saved production URLs stay independent of the editable generator. Release via GitHub and Vercel. No database changes.
