@@ -84,7 +84,7 @@ assert.match(resultView({scores:{head:4,heart:4,action:1}}).focus.detail,/tied/)
 assert.match(resultView({scores:{head:4,heart:3,action:2}}).focus.detail,/closely distributed/);
 assert.match(resultView({scores:{head:3,heart:3,action:3}}).focus.detail,/each center three times/);
 const pick={},status={};
-const buttons=['most','least'].flatMap(kind=>[0,1,2].map(index=>({
+const buttons=['most','least','middle'].flatMap(kind=>[0,1,2].map(index=>({
   dataset:{kind,index:String(index)},setAttribute(k,v){this[k]=v}
 })));
 const container={querySelectorAll:()=>buttons,querySelector:()=>status};
@@ -100,9 +100,26 @@ assert.equal(ready,false);
 buttons[1].onclick();
 assert.equal(ready,true);
 assert.equal(restore(),true);
-assert.equal(status.textContent,'Middle choice: '+qs[0].options[2].text);
-buttons[1].onclick();
-assert.equal(ready,false);
+assert.match(status.textContent,/All three ranked/);
+assert.equal(buttons[8]['aria-pressed'],'true');
+for (const a of buttons) for (const b of buttons) {
+  if (a.dataset.index===b.dataset.index || a.dataset.kind===b.dataset.kind) continue;
+  const response={};
+  bindRanking(container,qs[0],response,()=>{});
+  a.onclick();
+  assert.equal(bindRanking(container,qs[0],response,()=>{}),false);
+  b.onclick();
+  assert.equal(a['aria-pressed'],'true');
+  assert.equal(b['aria-pressed'],'true');
+  for (const swap of buttons) {
+    swap.onclick();
+    assert.equal(swap['aria-pressed'],'true');
+    assert.equal(buttons.filter(btn=>btn['aria-pressed']==='true').length,3);
+    assert.deepEqual(Object.keys(response).sort(),['least','most']);
+    assert.notEqual(response.most,response.least);
+    assert.ok(scoreAssessment({...allHeart,[qs[0].id]:response}));
+  }
+}
 for (const most of keys) for (const least of keys.filter(k=>k!==most)) {
   const r=scoreAssessment(Object.fromEntries(qs.map(q=>[q.id,{
     most:q.options.findIndex(o=>o.center===most),least:q.options.findIndex(o=>o.center===least)

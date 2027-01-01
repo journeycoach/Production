@@ -1,5 +1,5 @@
 import { questionTimer } from './hidden-ceiling-activity.js?v=1';
-import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=10';
+import { rankingCards, bindRanking } from './hidden-ceiling-ranking.js?v=11';
 import { completeRanking, ASSESSMENT_FORM, VERSION, configSignature, scoreAssessment } from './hidden-ceiling-core.js?v=16';
 import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19';
 (function () {
@@ -162,17 +162,22 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
         const totalSteps = ASSESSMENT_STEPS.length;
         const questionCount = totalSteps - 1; // intro step doesn't count
 
-        let progressPercent = 0;
         if (step.type === 'intro') {
-            progressPercent = 5;
             progressLabel.textContent = 'Getting started';
             progressCaption.textContent = '';
         } else {
-            progressPercent = 10 + Math.round(((state.stepIndex - 1) / (questionCount - 1)) * 80);
             progressLabel.textContent = `Question ${state.stepIndex} of ${questionCount}`;
             progressCaption.textContent = step.section;
         }
-        progressBar.style.width = `${progressPercent}%`;
+        function drawProgress() {
+            progressBar.replaceChildren(...ASSESSMENT_STEPS.slice(1).map((q, i) => {
+                const segment = document.createElement('i');
+                if (completeRanking(q, state.answers[q.id])) segment.className = 'done';
+                else if (i+1 === state.stepIndex) segment.className = 'current';
+                return segment;
+            }));
+        }
+        drawProgress();
         errorEl.textContent = '';
 
         const isLast = state.stepIndex === totalSteps - 1;
@@ -200,7 +205,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
 
         if (instinctHint) {
             instinctHint.hidden = step.type === 'intro';
-            instinctHint.textContent = 'Choose one Most natural and one Least natural response.';
+            instinctHint.textContent = 'Choose a different rank for each response. We’ll fill in the last one.';
         }
 
         if (step.type === 'intro') {
@@ -208,10 +213,11 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
                 <h2 class="hc-step-title">${escapeAttr(step.title)}</h2>
                 <div class="guide">
                     <strong>How to complete your assessment</strong>
-                    <p>Think about how you actually respond. Your first reaction may be different from the response you’ve learned to show as a leader.</p>
-                    <p>For each of the nine situations, choose what feels most and least natural, even when another response seems more desirable.</p>
-                    <p><b>Most natural</b> — the response that feels most like you.</p>
-                    <p><b class="red">Least natural</b> — the response that feels least like you.</p>
+                    <p>For each of the nine situations, read all three responses. Think about your first reaction. There are no right or wrong answers.</p>
+                    <p><b>Most</b> feels most like you.</p>
+                    <p><b class="neutral">Neutral</b> falls between the other two.</p>
+                    <p><b class="red">Least</b> feels least like you.</p>
+                    <p>Choose a different rank for each response. Once you choose two, we’ll fill in the third. You can change your choices before continuing.</p>
                 </div>
                 <div class="hc-field-grid">
                     <div class="hc-field">
@@ -239,6 +245,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
             <h3 class="hc-step-title" id="hc-question-title" tabindex="-1">${escapeAttr(step.title)}</h3>
             <div class="hc-choice-list">${rankingCards(step)}</div>`;
         bindRanking(stepContainer, step, pick, (_,changed) => {
+            drawProgress();
             if (changed) timer?.edit();
             errorEl.textContent = '';
             saveProgress();
@@ -280,7 +287,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
         }
 
         if (!completeRanking(step, state.answers[step.id])) {
-            errorEl.textContent = 'Select a different response for Most natural and Least natural before continuing.';
+            errorEl.textContent = 'Choose two different ranks on two different responses to continue.';
             return false;
         }
         return true;
@@ -494,7 +501,7 @@ import { resultView, sectionsHtml } from './hidden-ceiling-presentation.js?v=19'
                         lastName:  contact?.lastName  || '',
                         email:     contact?.email     || '',
                         answers:   Object.fromEntries(ASSESSMENT_FORM.questions.map(q => [q.id, Object.fromEntries(
-                            ['most','least'].flatMap(k => {
+                            ['most','middle','least'].flatMap(k => {
                                 const i = saved.answers?.[q.id]?.[k];
                                 return Number.isInteger(i) && q.options[i] ? [[k,i]] : [];
                             })

@@ -4,6 +4,11 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2027-01-01 · Codex, Hidden Ceiling ranking controls
+
+- Approved production release. Deploy this commit with Vercel. The assessment uses self-hosted Nunito Sans, nine progress segments and Most / Neutral / Least. Selecting two fills the third. Completed rankings still use most and least, preserving scoring and existing records.
+- Checked scoring, route, activity, launch and local Chrome at 320, 390 and 1280px including saved Neutral and Back. No database migration or changes to reports, emails or guides.
+
 ## 2026-12-31 · Codex, Hidden Ceiling Phase 1 local review
 
 - Shared admin standards 7f74cda deployed. New launch work is local only. No changes to scoring, questions, answer order or historical records.
