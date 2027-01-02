@@ -195,7 +195,6 @@ a:hover {
 }
 
 .btn:disabled {
-  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -1857,7 +1856,7 @@ select option {
 .btn-preview-toggle:hover,
 .btn-preview-toggle.active {
   background: var(--admin-accent);
-  color: #1a1d1e;
+  color: #fff;
 }
 
 .save-bar {
@@ -2282,6 +2281,7 @@ tbody tr:nth-child(even):hover {
   color: #152233 !important;
 }
 
+.main-tab.is-active:hover,
 .site-tab.is-active:hover,
 .page-tab.is-active:hover,
 .page-tab.active:hover,
@@ -2296,6 +2296,8 @@ tbody tr:nth-child(even):hover {
 }
 
 .btn-primary,
+.quick-action-pill:hover,
+.main-tab.is-active,
 .site-tab.is-active,
 .page-tab.is-active,
 .page-tab.active,
@@ -2304,6 +2306,7 @@ tbody tr:nth-child(even):hover {
 .center-subtab.is-active,
 .res-subtab.is-active,
 .cat-filter.active {
+  color: #fff !important;
   background: #152233 !important;
   border-color: #152233 !important;
 }
@@ -2541,4 +2544,47 @@ textarea::placeholder {
 body :is(input,select,textarea,.form-control):focus-visible {
   outline: 3px solid #17666b !important;
   outline-offset: 2px;
+}
+
+/* Unstyled controls start as secondary actions. */
+:where(button, input[type="button"], input[type="submit"]):where(:not([class])) {
+  background: var(--admin-card-bg);
+  color: var(--admin-text);
+  border: 1px solid var(--admin-border);
+}
+
+/* Keep foreground and surface changes simultaneous when switching contrast. */
+.main-tab-bar .main-tab,
+.quick-action-pill,
+.btn-preview-toggle {
+  transition: border-color 0.15s;
+}
+
+.cta-preview .preview-btn-secondary {
+  color: var(--admin-notice-text);
+  border-color: var(--admin-notice-accent);
+}
+
+body :is(button, input[type="submit"], input[type="button"]):disabled {
+  opacity: 1 !important;
+  color: var(--admin-muted) !important;
+  background: var(--admin-card-bg-soft) !important;
+  border: 1px dashed var(--admin-muted) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  cursor: not-allowed;
+}
+
+body :is(button, input[type="submit"], input[type="button"]):disabled * {
+  color: inherit !important;
+}
+
+.profile-summary:disabled .ceiling-badge {
+  background: transparent !important;
+}
+
+body :is(button, a, [role="button"], input[type="submit"], input[type="button"]):focus-visible {
+  outline: 3px solid var(--admin-accent) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 3px var(--admin-card-bg) !important;
 }

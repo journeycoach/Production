@@ -4,6 +4,12 @@ Newest entries first. Each assistant (Claude or Codex) adds an entry at the end 
 
 ---
 
+## 2027-01-01 · Codex, shared admin button contrast
+
+- Approved for GitHub and Vercel production deployment. Admin CSS v5 covers selected Reporting tabs, Dashboard hover, Preview controls, Site sample, disabled states and keyboard focus. No public theme, data or assessment changes.
+- Added npm test and GitHub Actions. Local Chrome checked all 13 layouts at 390 and 1280px under default and legacy settings. Dynamic templates sampled offline. Authenticated account-specific states and arbitrary public CTA colors were not exercised.
+
+
 ## 2027-01-01 · Codex, Getting Started correction
 
 - Matched the Neutral sentence and blue label to the Most and Least rows. Cache versions CSS 5 and JS 32. Production follow-up to 8436a2f. No scoring or data changes.

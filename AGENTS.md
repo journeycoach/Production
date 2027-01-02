@@ -86,5 +86,6 @@ These standards apply to every new or changed admin page, component and interact
 - Follow `docs/admin-theme.md`. Start new pages from `docs/admin-page-template.html`. Use Assessments in `admin/subscribers.html` as the visual reference.
 - Reuse `admin/css/admin.css` and shared classes. Keep colors in the shared theme. Avoid hardcoded text and background colors in individual pages, inline styles and generated markup. Keep admin styling independent of the public website.
 - Maintain at least 4.5:1 contrast for normal text against its rendered background, including labels, placeholders, secondary text and interactive states. Verify affected screens on desktop and mobile with both default and legacy dark appearance settings.
-- Before publishing run `node tests/admin-theme.mjs` and complete the browser checks in the theme guide. Update asset versions in admin pages and the template when shared CSS or JS changes.
+- Pair foreground and background colors in shared button states. Keep disabled controls readable and keyboard focus visible. Include new active-state selectors and dynamic controls in `tests/admin-contrast.cjs`.
+- Before publishing run `npm test` (admin theme and browser contrast) and complete the browser checks in the theme guide. Update asset versions in admin pages and the template when shared CSS or JS changes.
 - Use existing authentication and private/no-store responses for new private data endpoints.

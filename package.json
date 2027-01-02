@@ -9,5 +9,11 @@
     "resend": "^6.51.3",
     "svix": "^1.92.2",
     "xss": "1.0.17"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
+  },
+  "scripts": {
+    "test": "node tests/admin-theme.mjs && node tests/admin-contrast.cjs"
   }
 }
